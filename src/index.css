@@ -34,6 +34,11 @@
   outline-offset: 2px;
 }
 
+.autopro-map-pin {
+  background: transparent;
+  border: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

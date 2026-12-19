@@ -4,7 +4,6 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { APIProvider } from '@vis.gl/react-google-maps';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import {
   collection,
@@ -42,8 +41,6 @@ const STORAGE_KEYS = {
   activeTemplateId: 'jejak_autopro_active_tpl_v2',
 };
 
-const MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
-
 function loadFromStorage<T>(key: string, fallback: T): T {
   try {
     const raw = window.localStorage.getItem(key);
@@ -74,7 +71,6 @@ const PAGE_TITLES: Record<NavPage, { heading: string; subtitle: string }> = {
 };
 
 export default function App() {
-  const [quotaExceeded, setQuotaExceeded] = useState(false);
   const [activePage, setActivePage] = useState<NavPage>('home');
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
     loadFromStorage(STORAGE_KEYS.sidebarOpen, true)
@@ -118,13 +114,6 @@ export default function App() {
     const timer = window.setTimeout(() => setToast(null), 3200);
     return () => window.clearTimeout(timer);
   }, [toast]);
-
-  // Listen for Google Maps quota/auth failure events (Tier 1 & Tier 2)
-  useEffect(() => {
-    const handler = () => setQuotaExceeded(true);
-    window.addEventListener('gmp-quota-exceeded', handler);
-    return () => window.removeEventListener('gmp-quota-exceeded', handler);
-  }, []);
 
   // Validate Firestore connectivity once on startup
   useEffect(() => {
@@ -570,32 +559,8 @@ export default function App() {
   const pageMeta = PAGE_TITLES[activePage];
 
   return (
-    <APIProvider
-      apiKey={MAPS_API_KEY}
-      language="ms"
-      region="MY"
-      libraries={['marker']}
-    >
-      <div className="min-h-screen h-screen flex flex-col bg-slate-50 text-slate-900 overflow-hidden">
-        {/* Mandatory Google Maps Platform demo quota banner */}
-        {quotaExceeded && (
-          <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
-            <span>
-              Google Maps Platform quota reached. If you are the app owner, visit{' '}
-              <a
-                href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline font-semibold text-amber-950 hover:text-amber-800"
-              >
-                maps developer site
-              </a>{' '}
-              for instructions to update your account.
-            </span>
-          </div>
-        )}
-
-        <div className="flex flex-1 min-h-0 overflow-hidden">
+    <div className="min-h-screen h-screen flex flex-col bg-slate-50 text-slate-900 overflow-hidden">
+      <div className="flex flex-1 min-h-0 overflow-hidden">
           <Sidebar
             activePage={activePage}
             onNavigate={(page) => {
@@ -833,6 +798,5 @@ export default function App() {
           </div>
         )}
       </div>
-    </APIProvider>
   );
 }

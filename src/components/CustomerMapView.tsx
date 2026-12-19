@@ -1,16 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AdvancedMarker,
-  APILoadingStatus,
-  InfoWindow,
-  Map as GoogleMap,
-  type MapMouseEvent,
-  Pin,
-  useAdvancedMarkerRef,
-  useApiLoadingStatus,
-  useMap,
-  useMapsLibrary,
-} from '@vis.gl/react-google-maps';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import {
   Check,
   Copy,
@@ -59,383 +49,58 @@ interface CustomerMapViewProps {
 
 const PIN_STYLES: Record<
   CustomerStatus,
-  { background: string; borderColor: string; glyphColor: string; labelClass: string }
+  { background: string; borderColor: string; labelClass: string }
 > = {
   aktif: {
     background: '#15803D',
     borderColor: '#14532D',
-    glyphColor: '#FFFFFF',
     labelClass: 'text-emerald-700',
   },
   susulan: {
     background: '#D97706',
     borderColor: '#92400E',
-    glyphColor: '#FFFFFF',
     labelClass: 'text-amber-700',
   },
   prospek: {
     background: '#1D4ED8',
     borderColor: '#1E3A8A',
-    glyphColor: '#FFFFFF',
     labelClass: 'text-blue-700',
   },
 };
 
-const DEFAULT_CENTER = { lat: 4.2105, lng: 108.9758 };
+const DEFAULT_CENTER: [number, number] = [4.2105, 108.9758];
 const DEFAULT_ZOOM = 6;
 
-interface CustomerPinMarkerProps {
-  customer: Customer;
-  isSelected: boolean;
-  activeTemplate: MessageTemplate;
-  onSelect: (customerId: string) => void;
-  onCloseInfo: () => void;
-  onEdit: (customer: Customer) => void;
-  onLogContact: (customerId: string, channel: 'WhatsApp' | 'Emel') => void;
-  onOpenEmail: (customer: Customer) => void;
-  onNotify: (message: string) => void;
-  isAdmin: boolean;
+function createPinIcon(status: CustomerStatus, isSelected: boolean): L.DivIcon {
+  const style = PIN_STYLES[status];
+  const width = isSelected ? 34 : 26;
+  const height = isSelected ? 44 : 34;
+  const stroke = isSelected ? '#0F172A' : style.borderColor;
+  const strokeWidth = isSelected ? 2.2 : 1.5;
+
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 28 36" fill="none" style="filter: drop-shadow(0 3px 6px rgba(15,23,42,0.32)); display:block;">
+      <path d="M14 1.5C7.1 1.5 1.5 7.1 1.5 14C1.5 23.4 14 34.5 14 34.5C14 34.5 26.5 23.4 26.5 14C26.5 7.1 20.9 1.5 14 1.5Z" fill="${style.background}" stroke="${stroke}" stroke-width="${strokeWidth}"/>
+      <circle cx="14" cy="14" r="5" fill="#FFFFFF"/>
+    </svg>
+  `;
+
+  return L.divIcon({
+    className: 'autopro-map-pin',
+    html: svg,
+    iconSize: [width, height],
+    iconAnchor: [width / 2, height - 1],
+  });
 }
 
-const CustomerPinMarker: React.FC<CustomerPinMarkerProps> = ({
-  customer,
-  isSelected,
-  activeTemplate,
-  onSelect,
-  onCloseInfo,
-  onEdit,
-  onLogContact,
-  onOpenEmail,
-  onNotify,
-  isAdmin,
-}) => {
-  const [markerRef, marker] = useAdvancedMarkerRef();
-  const [shareOpen, setShareOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const pinStyle = PIN_STYLES[customer.status];
-
-  useEffect(() => {
-    if (!isSelected) {
-      setShareOpen(false);
-      setCopied(false);
-    }
-  }, [isSelected]);
-
-  const handleClick = useCallback(() => {
-    onSelect(customer.id);
-  }, [customer.id, onSelect]);
-
-  const copyTextFallback = (text: string) => {
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.style.position = 'fixed';
-    textarea.style.left = '-9999px';
-    document.body.appendChild(textarea);
-    textarea.select();
-    document.execCommand('copy');
-    document.body.removeChild(textarea);
-  };
-
-  const handleCopyLocation = async () => {
-    const text = buildShareLocationText(customer);
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(text);
-      } else {
-        copyTextFallback(text);
-      }
-      setCopied(true);
-      onNotify(`Maklumat & pautan lokasi ${customer.name} telah disalin.`);
-      window.setTimeout(() => setCopied(false), 2200);
-    } catch {
-      copyTextFallback(text);
-      setCopied(true);
-      onNotify(`Maklumat & pautan lokasi ${customer.name} telah disalin.`);
-      window.setTimeout(() => setCopied(false), 2200);
-    }
-  };
-
-  const handleNativeShare = async () => {
-    const text = buildShareLocationText(customer);
-    const directionsUrl = buildDirectionsUrl(customer);
-    try {
-      await navigator.share({
-        title: `Lokasi: ${customer.name}`,
-        text,
-        url: directionsUrl,
-      });
-    } catch {
-      // User dismissed share sheet
-    }
-  };
-
-  const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
-  const websiteUrl = normalizeWebsiteUrl(customer.website);
-
-  return (
-    <>
-      <AdvancedMarker
-        ref={markerRef}
-        position={{ lat: customer.lat, lng: customer.lng }}
-        title={`${customer.name} — ${customer.company}`}
-        onClick={handleClick}
-        zIndex={isSelected ? 20 : 1}
-      >
-        <Pin
-          background={pinStyle.background}
-          borderColor={isSelected ? '#0F172A' : pinStyle.borderColor}
-          glyphColor={pinStyle.glyphColor}
-          scale={isSelected ? 1.28 : 1.0}
-        />
-      </AdvancedMarker>
-
-      {isSelected && marker && (
-        <InfoWindow
-          anchor={marker}
-          onCloseClick={onCloseInfo}
-          maxWidth={310}
-          headerDisabled
-        >
-          <div className="p-1 text-slate-900 font-sans min-w-[260px]">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="font-display text-sm font-bold text-slate-900 truncate">
-                  {customer.name}
-                </p>
-                <p className="text-xs text-slate-500 mt-0.5 truncate">
-                  {customer.company}
-                  <span aria-hidden="true"> · </span>
-                  <span className={`font-semibold ${pinStyle.labelClass}`}>
-                    {STATUS_LABELS[customer.status]}
-                  </span>
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={onCloseInfo}
-                aria-label="Tutup maklumat"
-                className="p-1 -mr-1 -mt-1 text-slate-400 hover:text-slate-700 rounded cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="mt-2.5 pt-2.5 border-t border-slate-200 space-y-1 text-xs text-slate-600">
-              <p className="font-mono text-slate-800 tabular-nums">
-                {formatPhoneDisplay(customer.phone)}
-              </p>
-              {customer.email && (
-                <p className="truncate text-slate-600">{customer.email}</p>
-              )}
-              <p className="leading-snug text-slate-500">
-                {customer.address}, {customer.city}, {customer.state}
-              </p>
-              {customer.notes && (
-                <p className="pt-1 text-slate-600 leading-snug line-clamp-2">
-                  {customer.notes}
-                </p>
-              )}
-            </div>
-
-            {/* Primary 1-click actions: WhatsApp, Email, Website */}
-            <div className="mt-3 grid grid-cols-2 gap-1.5">
-              <a
-                href={buildWhatsAppUrl(customer, activeTemplate)}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => onLogContact(customer.id, 'WhatsApp')}
-                className="h-8 inline-flex items-center justify-center gap-1.5 rounded-md text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 transition-colors"
-              >
-                <MessageCircle className="h-3.5 w-3.5 shrink-0" />
-                <span>WhatsApp</span>
-              </a>
-
-              <button
-                type="button"
-                onClick={() => onOpenEmail(customer)}
-                className="h-8 inline-flex items-center justify-center gap-1.5 rounded-md text-xs font-medium text-slate-800 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
-              >
-                <Mail className="h-3.5 w-3.5 shrink-0" />
-                <span>Emel</span>
-              </button>
-            </div>
-
-            {websiteUrl && (
-              <a
-                href={websiteUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-1.5 h-8 w-full inline-flex items-center justify-center gap-1.5 rounded-md text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200/70 transition-colors px-2"
-              >
-                <span className="truncate">{formatWebsiteDisplay(customer.website)}</span>
-                <ExternalLink className="h-3 w-3 shrink-0" />
-              </a>
-            )}
-
-            {/* Share location drawer for sending directions to others */}
-            {shareOpen && (
-              <div className="mt-2.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-slate-700">
-                    Kongsi Lokasi &amp; Arah Laluan
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setShareOpen(false)}
-                    aria-label="Tutup pilihan kongsi"
-                    className="text-slate-400 hover:text-slate-700 cursor-pointer"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 gap-1.5">
-                  <a
-                    href={buildShareLocationWhatsAppUrl(customer)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="h-8 inline-flex items-center justify-center gap-1.5 rounded-md text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors"
-                  >
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    <span>Kongsi melalui WhatsApp</span>
-                  </a>
-
-                  <div className={`grid gap-1.5 ${canNativeShare ? 'grid-cols-2' : 'grid-cols-1'}`}>
-                    <button
-                      type="button"
-                      onClick={handleCopyLocation}
-                      className="h-8 inline-flex items-center justify-center gap-1.5 rounded-md text-xs font-medium text-slate-800 bg-white hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
-                    >
-                      {copied ? (
-                        <>
-                          <Check className="h-3.5 w-3.5 text-emerald-700" />
-                          <span className="text-emerald-700">Disalin!</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5 text-slate-500" />
-                          <span>Salin Maklumat</span>
-                        </>
-                      )}
-                    </button>
-
-                    {canNativeShare && (
-                      <button
-                        type="button"
-                        onClick={handleNativeShare}
-                        className="h-8 inline-flex items-center justify-center gap-1.5 rounded-md text-xs font-medium text-slate-800 bg-white hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
-                      >
-                        <Share2 className="h-3.5 w-3.5 text-slate-500" />
-                        <span>Kongsi Lain</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Footer actions: Directions, Share Location, Edit */}
-            <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-              <a
-                href={buildDirectionsUrl(customer)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-blue-700 hover:text-blue-800 whitespace-nowrap"
-              >
-                <Navigation className="h-3.5 w-3.5" />
-                <span>Arah Laluan</span>
-              </a>
-
-              <button
-                type="button"
-                onClick={() => setShareOpen((prev) => !prev)}
-                className={`inline-flex items-center gap-1 font-medium whitespace-nowrap cursor-pointer ${
-                  shareOpen ? 'text-slate-900' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Share2 className="h-3.5 w-3.5" />
-                <span>Kongsi</span>
-              </button>
-
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => onEdit(customer)}
-                  className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap cursor-pointer"
-                >
-                  <Pencil className="h-3 w-3" />
-                  <span>Sunting</span>
-                </button>
-              )}
-            </div>
-          </div>
-        </InfoWindow>
-      )}
-    </>
-  );
-};
-
-interface MapViewportControllerProps {
-  selectedCustomer: Customer | null;
-  regionTarget: { lat: number; lng: number; zoom: number; nonce: number } | null;
-  fitBoundsNonce: number;
-  filteredCustomers: Customer[];
+function escapeTooltipText(text: string): string {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
 }
-
-const MapViewportController: React.FC<MapViewportControllerProps> = ({
-  selectedCustomer,
-  regionTarget,
-  fitBoundsNonce,
-  filteredCustomers,
-}) => {
-  const map = useMap();
-  const coreLib = useMapsLibrary('core');
-  const prevFitNonceRef = useRef(0);
-  const prevRegionNonceRef = useRef(0);
-
-  useEffect(() => {
-    if (!map || !selectedCustomer) return;
-    map.panTo({ lat: selectedCustomer.lat, lng: selectedCustomer.lng });
-    const currentZoom = map.getZoom() ?? DEFAULT_ZOOM;
-    if (currentZoom < 12) {
-      map.setZoom(13);
-    }
-  }, [map, selectedCustomer]);
-
-  useEffect(() => {
-    if (!map || !regionTarget || regionTarget.nonce === prevRegionNonceRef.current) return;
-    prevRegionNonceRef.current = regionTarget.nonce;
-    map.panTo({ lat: regionTarget.lat, lng: regionTarget.lng });
-    map.setZoom(regionTarget.zoom);
-  }, [map, regionTarget]);
-
-  useEffect(() => {
-    if (
-      !map ||
-      !coreLib ||
-      fitBoundsNonce === 0 ||
-      fitBoundsNonce === prevFitNonceRef.current
-    ) {
-      return;
-    }
-    prevFitNonceRef.current = fitBoundsNonce;
-    if (filteredCustomers.length === 0) return;
-
-    if (filteredCustomers.length === 1) {
-      map.panTo({ lat: filteredCustomers[0].lat, lng: filteredCustomers[0].lng });
-      map.setZoom(13);
-      return;
-    }
-
-    const bounds = new coreLib.LatLngBounds();
-    filteredCustomers.forEach((c) => {
-      bounds.extend({ lat: c.lat, lng: c.lng });
-    });
-    map.fitBounds(bounds, 64);
-  }, [map, coreLib, fitBoundsNonce, filteredCustomers]);
-
-  return null;
-};
 
 export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
   customers,
@@ -454,19 +119,27 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
   onPickLocation,
   onCancelPickLocation,
 }) => {
-  const apiStatus = useApiLoadingStatus();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | CustomerStatus>('all');
   const [selectedId, setSelectedId] = useState<string | null>(focusedCustomerId);
-  const [fitBoundsNonce, setFitBoundsNonce] = useState(0);
-  const [regionTarget, setRegionTarget] = useState<{
-    lat: number;
-    lng: number;
-    zoom: number;
-    nonce: number;
-  } | null>(null);
   const [activeRegionId, setActiveRegionId] = useState('all');
   const [listPanelOpen, setListPanelOpen] = useState(true);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const pickingLocationRef = useRef(pickingLocation);
+  const onPickLocationRef = useRef(onPickLocation);
+
+  pickingLocationRef.current = pickingLocation;
+  onPickLocationRef.current = onPickLocation;
+
+  useEffect(() => {
+    setShareOpen(false);
+    setCopied(false);
+  }, [selectedId]);
 
   useEffect(() => {
     if (focusedCustomerId) {
@@ -474,22 +147,6 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
       onClearFocus();
     }
   }, [focusedCustomerId, onClearFocus]);
-
-  useEffect(() => {
-    if (!initialRegionId) return;
-    const preset = REGION_PRESETS.find((p) => p.id === initialRegionId);
-    if (preset) {
-      setActiveRegionId(preset.id);
-      setSelectedId(null);
-      setRegionTarget((prev) => ({
-        lat: preset.center.lat,
-        lng: preset.center.lng,
-        zoom: preset.zoom,
-        nonce: (prev?.nonce ?? 0) + 1,
-      }));
-    }
-    onClearInitialRegion?.();
-  }, [initialRegionId, onClearInitialRegion]);
 
   const activeTemplate = useMemo(
     () => templates.find((t) => t.id === activeTemplateId) || templates[0],
@@ -518,196 +175,359 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
     [filteredCustomers, selectedId]
   );
 
-  const handleSelectRegion = (regionId: string, center: { lat: number; lng: number }, zoom: number) => {
+  // Initialize Leaflet map once with free OpenStreetMap tiles (zero API key required)
+  useEffect(() => {
+    const container = mapContainerRef.current;
+    if (!container || mapRef.current) return;
+
+    const map = L.map(container, {
+      center: DEFAULT_CENTER,
+      zoom: DEFAULT_ZOOM,
+      zoomControl: false,
+      scrollWheelZoom: true,
+    });
+
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
+    }).addTo(map);
+
+    const markersLayer = L.layerGroup().addTo(map);
+
+    map.on('click', (ev: L.LeafletMouseEvent) => {
+      if (pickingLocationRef.current) {
+        onPickLocationRef.current({
+          lat: Number(ev.latlng.lat.toFixed(6)),
+          lng: Number(ev.latlng.lng.toFixed(6)),
+        });
+      } else {
+        setSelectedId(null);
+      }
+    });
+
+    mapRef.current = map;
+    markersLayerRef.current = markersLayer;
+
+    // Ensure accurate size after initial layout paint
+    const timer = window.setTimeout(() => map.invalidateSize(), 120);
+
+    return () => {
+      window.clearTimeout(timer);
+      map.remove();
+      mapRef.current = null;
+      markersLayerRef.current = null;
+    };
+  }, []);
+
+  // Re-measure map canvas whenever the side directory panel opens/closes
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const timer = window.setTimeout(() => map.invalidateSize(), 150);
+    return () => window.clearTimeout(timer);
+  }, [listPanelOpen]);
+
+  // Apply initial region preset when routed from Halaman Utama
+  useEffect(() => {
+    if (!initialRegionId) return;
+    const preset = REGION_PRESETS.find((p) => p.id === initialRegionId);
+    const map = mapRef.current;
+    if (preset && map) {
+      setActiveRegionId(preset.id);
+      setSelectedId(null);
+      map.flyTo([preset.center.lat, preset.center.lng], preset.zoom, { duration: 0.6 });
+    }
+    onClearInitialRegion?.();
+  }, [initialRegionId, onClearInitialRegion]);
+
+  // Sync status-colored markers whenever filtered customers or selection changes
+  useEffect(() => {
+    const layer = markersLayerRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+
+    filteredCustomers.forEach((customer) => {
+      if (typeof customer.lat !== 'number' || typeof customer.lng !== 'number') return;
+      if (Number.isNaN(customer.lat) || Number.isNaN(customer.lng)) return;
+
+      const isSelected = customer.id === selectedId;
+      const marker = L.marker([customer.lat, customer.lng], {
+        icon: createPinIcon(customer.status, isSelected),
+        zIndexOffset: isSelected ? 1000 : 0,
+        title: `${customer.name} — ${customer.company}`,
+      });
+
+      marker.bindTooltip(escapeTooltipText(customer.name), {
+        direction: 'top',
+        offset: [0, isSelected ? -42 : -32],
+        opacity: 0.94,
+      });
+
+      marker.on('click', (ev) => {
+        L.DomEvent.stopPropagation(ev);
+        if (pickingLocationRef.current) {
+          onPickLocationRef.current({
+            lat: Number(customer.lat.toFixed(6)),
+            lng: Number(customer.lng.toFixed(6)),
+          });
+          return;
+        }
+        setSelectedId(customer.id);
+      });
+
+      marker.addTo(layer);
+    });
+  }, [filteredCustomers, selectedId]);
+
+  // Smoothly focus selected member pin
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !selectedCustomer) return;
+    const currentZoom = map.getZoom();
+    map.flyTo([selectedCustomer.lat, selectedCustomer.lng], Math.max(currentZoom, 13), {
+      duration: 0.55,
+    });
+  }, [selectedCustomer]);
+
+  const handleSelectRegion = (
+    regionId: string,
+    center: { lat: number; lng: number },
+    zoom: number
+  ) => {
     setActiveRegionId(regionId);
     setSelectedId(null);
-    setRegionTarget((prev) => ({
-      lat: center.lat,
-      lng: center.lng,
-      zoom,
-      nonce: (prev?.nonce ?? 0) + 1,
-    }));
+    mapRef.current?.flyTo([center.lat, center.lng], zoom, { duration: 0.55 });
   };
 
   const handleFitAll = () => {
     setSelectedId(null);
     setActiveRegionId('all');
-    setFitBoundsNonce((n) => n + 1);
+    const map = mapRef.current;
+    if (!map || filteredCustomers.length === 0) return;
+
+    if (filteredCustomers.length === 1) {
+      map.flyTo([filteredCustomers[0].lat, filteredCustomers[0].lng], 13, { duration: 0.55 });
+      return;
+    }
+
+    const bounds = L.latLngBounds(
+      filteredCustomers.map((c) => [c.lat, c.lng] as [number, number])
+    );
+    map.fitBounds(bounds, { padding: [56, 56], maxZoom: 14 });
   };
 
-  const handleMapClick = useCallback(
-    (ev: MapMouseEvent) => {
-      if (pickingLocation && ev.detail.latLng) {
-        onPickLocation({
-          lat: Number(ev.detail.latLng.lat.toFixed(6)),
-          lng: Number(ev.detail.latLng.lng.toFixed(6)),
-        });
-      }
-    },
-    [pickingLocation, onPickLocation]
-  );
+  const copyTextFallback = (text: string) => {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.left = '-9999px';
+    document.body.appendChild(textarea);
+    textarea.select();
+    document.execCommand('copy');
+    document.body.removeChild(textarea);
+  };
 
-  const mapLoadError =
-    apiStatus === APILoadingStatus.FAILED || apiStatus === APILoadingStatus.AUTH_FAILURE;
+  const handleCopyLocation = async (customer: Customer) => {
+    const text = buildShareLocationText(customer);
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        copyTextFallback(text);
+      }
+      setCopied(true);
+      onNotify(`Maklumat & pautan lokasi ${customer.name} telah disalin.`);
+      window.setTimeout(() => setCopied(false), 2200);
+    } catch {
+      copyTextFallback(text);
+      setCopied(true);
+      onNotify(`Maklumat & pautan lokasi ${customer.name} telah disalin.`);
+      window.setTimeout(() => setCopied(false), 2200);
+    }
+  };
+
+  const handleNativeShare = async (customer: Customer) => {
+    const text = buildShareLocationText(customer);
+    const directionsUrl = buildDirectionsUrl(customer);
+    try {
+      await navigator.share({
+        title: `Lokasi: ${customer.name}`,
+        text,
+        url: directionsUrl,
+      });
+    } catch {
+      // User dismissed share sheet
+    }
+  };
+
+  const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
   return (
     <div className="flex flex-col lg:flex-row bg-white border border-slate-200 rounded-xl overflow-hidden h-[calc(100vh-140px)] min-h-[560px]">
       {/* Left directory panel */}
       {listPanelOpen && (
-      <div className="w-full lg:w-[340px] shrink-0 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-200 max-h-[42%] lg:max-h-full">
-        <div className="p-4 border-b border-slate-200 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <h2 className="font-display text-sm font-semibold text-slate-900 truncate">
-                Lokasi Pelanggan
-              </h2>
-              <span className="text-xs text-slate-500 tabular-nums whitespace-nowrap shrink-0">
-                {filteredCustomers.length} pin
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setListPanelOpen(false)}
-              title="Sembunyikan senarai lokasi"
-              aria-label="Sembunyikan senarai lokasi"
-              className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors shrink-0 cursor-pointer"
-            >
-              <PanelLeftClose className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari bandar, negeri, nama..."
-              aria-label="Cari lokasi pelanggan"
-              className="w-full h-9 pl-9 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-600 focus:outline-none"
-            />
-          </div>
-
-          <div className="flex items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-lg">
-              {(
-                [
-                  { value: 'all', label: 'Semua' },
-                  { value: 'aktif', label: 'Aktif' },
-                  { value: 'susulan', label: 'Susulan' },
-                  { value: 'prospek', label: 'Prospek' },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.value}
-                  type="button"
-                  onClick={() => setStatusFilter(tab.value)}
-                  className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    statusFilter === tab.value
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+        <div className="w-full lg:w-[340px] shrink-0 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-200 max-h-[42%] lg:max-h-full">
+          <div className="p-4 border-b border-slate-200 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <h2 className="font-display text-sm font-semibold text-slate-900 truncate">
+                  Lokasi Ahli
+                </h2>
+                <span className="text-xs text-slate-500 tabular-nums whitespace-nowrap shrink-0">
+                  {filteredCustomers.length} pin
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setListPanelOpen(false)}
+                title="Sembunyikan senarai lokasi"
+                aria-label="Sembunyikan senarai lokasi"
+                className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors shrink-0 cursor-pointer"
+              >
+                <PanelLeftClose className="h-4 w-4" />
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={handleFitAll}
-              title="Paparkan semua pin pelanggan"
-              aria-label="Paparkan semua pin pelanggan"
-              className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 transition-colors shrink-0 cursor-pointer"
-            >
-              <Maximize2 className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cari bandar, negeri, nama..."
+                aria-label="Cari lokasi ahli"
+                className="w-full h-9 pl-9 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-600 focus:outline-none"
+              />
+            </div>
 
-        {/* Scrollable customer list */}
-        <div className="flex-1 overflow-y-auto divide-y divide-slate-200/80">
-          {filteredCustomers.length > 0 ? (
-            filteredCustomers.map((c) => {
-              const isSelected = c.id === selectedId;
-              const style = PIN_STYLES[c.status];
-              return (
-                <div
-                  key={c.id}
-                  className={`px-4 py-3 transition-colors ${
-                    isSelected ? 'bg-blue-50/75' : 'hover:bg-slate-50'
-                  }`}
-                >
+            <div className="flex items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-lg">
+                {(
+                  [
+                    { value: 'all', label: 'Semua' },
+                    { value: 'aktif', label: 'Aktif' },
+                    { value: 'susulan', label: 'Susulan' },
+                    { value: 'prospek', label: 'Prospek' },
+                  ] as const
+                ).map((tab) => (
                   <button
+                    key={tab.value}
                     type="button"
-                    onClick={() => setSelectedId(c.id)}
-                    className="w-full text-left cursor-pointer"
+                    onClick={() => setStatusFilter(tab.value)}
+                    className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      statusFilter === tab.value
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-sm font-medium text-slate-900 truncate">
-                        {c.name}
-                      </span>
-                      <span
-                        className={`text-[11px] font-semibold whitespace-nowrap shrink-0 ${style.labelClass}`}
-                      >
-                        {STATUS_LABELS[c.status]}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 text-xs text-slate-500 truncate">
-                      {c.company}
-                      <span aria-hidden="true"> · </span>
-                      {c.city}, {c.state}
-                    </p>
+                    {tab.label}
                   </button>
+                ))}
+              </div>
 
-                  <div className="mt-2 flex items-center gap-3 text-xs">
-                    <a
-                      href={buildWhatsAppUrl(c, activeTemplate)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => onLogContact(c.id, 'WhatsApp')}
-                      className="inline-flex items-center gap-1 font-medium text-emerald-700 hover:text-emerald-800"
-                    >
-                      <MessageCircle className="h-3.5 w-3.5" />
-                      <span>WhatsApp</span>
-                    </a>
+              <button
+                type="button"
+                onClick={handleFitAll}
+                title="Paparkan semua pin ahli"
+                aria-label="Paparkan semua pin ahli"
+                className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 transition-colors shrink-0 cursor-pointer"
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Scrollable member list */}
+          <div className="flex-1 overflow-y-auto divide-y divide-slate-200/80">
+            {filteredCustomers.length > 0 ? (
+              filteredCustomers.map((c) => {
+                const isSelected = c.id === selectedId;
+                const style = PIN_STYLES[c.status];
+                return (
+                  <div
+                    key={c.id}
+                    className={`px-4 py-3 transition-colors ${
+                      isSelected ? 'bg-blue-50/75' : 'hover:bg-slate-50'
+                    }`}
+                  >
                     <button
                       type="button"
-                      onClick={() => onOpenEmail(c)}
-                      className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+                      onClick={() => setSelectedId(c.id)}
+                      className="w-full text-left cursor-pointer"
                     >
-                      <Mail className="h-3.5 w-3.5" />
-                      <span>Emel</span>
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-sm font-medium text-slate-900 truncate">
+                          {c.name}
+                        </span>
+                        <span
+                          className={`text-[11px] font-semibold whitespace-nowrap shrink-0 ${style.labelClass}`}
+                        >
+                          {STATUS_LABELS[c.status]}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-xs text-slate-500 truncate">
+                        {c.company}
+                        <span aria-hidden="true"> · </span>
+                        {c.city}, {c.state}
+                      </p>
                     </button>
-                    <a
-                      href={buildDirectionsUrl(c)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-medium text-blue-700 hover:text-blue-800 ml-auto"
-                    >
-                      <Navigation className="h-3 w-3" />
-                      <span>Laluan</span>
-                    </a>
+
+                    <div className="mt-2 flex items-center gap-3 text-xs">
+                      <a
+                        href={buildWhatsAppUrl(c, activeTemplate)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => onLogContact(c.id, 'WhatsApp')}
+                        className="inline-flex items-center gap-1 font-medium text-emerald-700 hover:text-emerald-800"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        <span>WhatsApp</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => onOpenEmail(c)}
+                        className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+                      >
+                        <Mail className="h-3.5 w-3.5" />
+                        <span>Emel</span>
+                      </button>
+                      <a
+                        href={buildDirectionsUrl(c)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-medium text-blue-700 hover:text-blue-800 ml-auto"
+                      >
+                        <Navigation className="h-3 w-3" />
+                        <span>Laluan</span>
+                      </a>
+                    </div>
                   </div>
-                </div>
-              );
-            })
-          ) : (
-            <div className="p-6 text-center text-sm text-slate-500">
-              Tiada pelanggan sepadan untuk dipaparkan di peta.
-            </div>
-          )}
+                );
+              })
+            ) : (
+              <div className="p-6 text-center text-sm text-slate-500">
+                Tiada ahli sepadan untuk dipaparkan di peta.
+              </div>
+            )}
+          </div>
         </div>
-      </div>
       )}
 
-      {/* Right Google Maps Canvas */}
-      <div className="relative flex-1 min-h-[340px] bg-slate-100">
+      {/* Right OpenStreetMap Canvas (Leaflet — 100% Free, Zero API Key) */}
+      <div className="relative flex-1 min-h-[340px] bg-slate-100 isolate">
+        <div
+          ref={mapContainerRef}
+          className={`w-full h-full z-0 ${pickingLocation ? 'cursor-crosshair' : ''}`}
+          aria-label="Peta interaktif lokasi ahli Autopro"
+        />
+
         {/* Floating region jump toolbar */}
-        <div className="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div className="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
           <div className="pointer-events-auto flex flex-wrap items-center gap-2">
             {!listPanelOpen && (
               <button
@@ -724,20 +544,20 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
             )}
 
             <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-lg shadow-sm">
-            {REGION_PRESETS.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => handleSelectRegion(preset.id, preset.center, preset.zoom)}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  activeRegionId === preset.id
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                }`}
-              >
-                {preset.label}
-              </button>
-            ))}
+              {REGION_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => handleSelectRegion(preset.id, preset.center, preset.zoom)}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    activeRegionId === preset.id
+                      ? 'bg-slate-900 text-white'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -758,70 +578,200 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
           </div>
         </div>
 
+        {/* Selected pin detail card (native React UI for reliable WhatsApp/Email/Share actions) */}
+        {selectedCustomer && !pickingLocation && (
+          <div className="absolute bottom-3 left-3 right-3 sm:right-auto sm:w-[320px] z-30 bg-white border border-slate-200 rounded-xl shadow-lg p-3.5 text-slate-900">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-display text-sm font-bold text-slate-900 truncate">
+                  {selectedCustomer.name}
+                </p>
+                <p className="text-xs text-slate-500 mt-0.5 truncate">
+                  {selectedCustomer.company}
+                  <span aria-hidden="true"> · </span>
+                  <span
+                    className={`font-semibold ${PIN_STYLES[selectedCustomer.status].labelClass}`}
+                  >
+                    {STATUS_LABELS[selectedCustomer.status]}
+                  </span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedId(null)}
+                aria-label="Tutup maklumat"
+                className="p-1 -mr-1 -mt-1 text-slate-400 hover:text-slate-700 rounded cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-2.5 pt-2.5 border-t border-slate-200 space-y-1 text-xs text-slate-600">
+              <p className="font-mono text-slate-800 tabular-nums">
+                {formatPhoneDisplay(selectedCustomer.phone)}
+              </p>
+              {selectedCustomer.email && (
+                <p className="truncate text-slate-600">{selectedCustomer.email}</p>
+              )}
+              <p className="leading-snug text-slate-500">
+                {selectedCustomer.address}, {selectedCustomer.city}, {selectedCustomer.state}
+              </p>
+              {selectedCustomer.notes && (
+                <p className="pt-1 text-slate-600 leading-snug line-clamp-2">
+                  {selectedCustomer.notes}
+                </p>
+              )}
+            </div>
+
+            {/* Primary 1-click actions: WhatsApp, Email, Website */}
+            <div className="mt-3 grid grid-cols-2 gap-1.5">
+              <a
+                href={buildWhatsAppUrl(selectedCustomer, activeTemplate)}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => onLogContact(selectedCustomer.id, 'WhatsApp')}
+                className="h-8 inline-flex items-center justify-center gap-1.5 rounded-md text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 transition-colors"
+              >
+                <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+                <span>WhatsApp</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => onOpenEmail(selectedCustomer)}
+                className="h-8 inline-flex items-center justify-center gap-1.5 rounded-md text-xs font-medium text-slate-800 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+              >
+                <Mail className="h-3.5 w-3.5 shrink-0" />
+                <span>Emel</span>
+              </button>
+            </div>
+
+            {normalizeWebsiteUrl(selectedCustomer.website) && (
+              <a
+                href={normalizeWebsiteUrl(selectedCustomer.website)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1.5 h-8 w-full inline-flex items-center justify-center gap-1.5 rounded-md text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200/70 transition-colors px-2"
+              >
+                <span className="truncate">{formatWebsiteDisplay(selectedCustomer.website)}</span>
+                <ExternalLink className="h-3 w-3 shrink-0" />
+              </a>
+            )}
+
+            {/* Share location drawer for sending Google Maps directions */}
+            {shareOpen && (
+              <div className="mt-2.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-slate-700">
+                    Kongsi Lokasi &amp; Arah Laluan
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShareOpen(false)}
+                    aria-label="Tutup pilihan kongsi"
+                    className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 gap-1.5">
+                  <a
+                    href={buildShareLocationWhatsAppUrl(selectedCustomer)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="h-8 inline-flex items-center justify-center gap-1.5 rounded-md text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    <span>Kongsi melalui WhatsApp</span>
+                  </a>
+
+                  <div className={`grid gap-1.5 ${canNativeShare ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyLocation(selectedCustomer)}
+                      className="h-8 inline-flex items-center justify-center gap-1.5 rounded-md text-xs font-medium text-slate-800 bg-white hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
+                    >
+                      {copied ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-700" />
+                          <span className="text-emerald-700">Disalin!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5 text-slate-500" />
+                          <span>Salin Maklumat</span>
+                        </>
+                      )}
+                    </button>
+
+                    {canNativeShare && (
+                      <button
+                        type="button"
+                        onClick={() => handleNativeShare(selectedCustomer)}
+                        className="h-8 inline-flex items-center justify-center gap-1.5 rounded-md text-xs font-medium text-slate-800 bg-white hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
+                      >
+                        <Share2 className="h-3.5 w-3.5 text-slate-500" />
+                        <span>Kongsi Lain</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Footer actions: Google Maps Directions (free, no API), Share, Edit */}
+            <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+              <a
+                href={buildDirectionsUrl(selectedCustomer)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-medium text-blue-700 hover:text-blue-800 whitespace-nowrap"
+              >
+                <Navigation className="h-3.5 w-3.5" />
+                <span>Arah Google Maps</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => setShareOpen((prev) => !prev)}
+                className={`inline-flex items-center gap-1 font-medium whitespace-nowrap cursor-pointer ${
+                  shareOpen ? 'text-slate-900' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                <span>Kongsi</span>
+              </button>
+
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => onSelectEdit(selectedCustomer)}
+                  className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap cursor-pointer"
+                >
+                  <Pencil className="h-3 w-3" />
+                  <span>Sunting</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Location picker helper banner */}
         {pickingLocation && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-3 px-4 py-2.5 bg-slate-900 text-white rounded-lg shadow-lg text-xs sm:text-sm">
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 px-4 py-2.5 bg-slate-900 text-white rounded-lg shadow-lg text-xs sm:text-sm max-w-[92%]">
             <Crosshair className="h-4 w-4 text-blue-300 shrink-0" />
-            <span className="whitespace-nowrap">Klik mana-mana titik pada peta untuk menetapkan lokasi pelanggan.</span>
+            <span className="truncate">
+              Klik mana-mana titik pada peta untuk menetapkan lokasi ahli.
+            </span>
             <button
               type="button"
               onClick={onCancelPickLocation}
-              className="px-2.5 py-1 rounded bg-white/15 hover:bg-white/25 text-xs font-medium whitespace-nowrap cursor-pointer"
+              className="px-2.5 py-1 rounded bg-white/15 hover:bg-white/25 text-xs font-medium whitespace-nowrap cursor-pointer shrink-0"
             >
               Batal
             </button>
           </div>
-        )}
-
-        {mapLoadError ? (
-          <div className="flex h-full w-full items-center justify-center p-8 text-center">
-            <div className="max-w-sm">
-              <p className="font-display text-base font-semibold text-slate-900">
-                Peta tidak dapat dimuatkan buat masa ini
-              </p>
-              <p className="mt-1.5 text-sm text-slate-500">
-                Sila semak sambungan rangkaian atau tetapan kunci Google Maps anda. Senarai pelanggan di sebelah kiri masih boleh digunakan untuk WhatsApp dan emel satu klik.
-              </p>
-            </div>
-          </div>
-        ) : (
-          <GoogleMap
-            mapId="DEMO_MAP_ID"
-            internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
-            defaultCenter={DEFAULT_CENTER}
-            defaultZoom={DEFAULT_ZOOM}
-            gestureHandling="greedy"
-            disableDefaultUI={false}
-            mapTypeControl={false}
-            streetViewControl={false}
-            fullscreenControl={false}
-            onClick={handleMapClick}
-            className="w-full h-full"
-            style={{ width: '100%', height: '100%' }}
-          >
-            <MapViewportController
-              selectedCustomer={selectedCustomer}
-              regionTarget={regionTarget}
-              fitBoundsNonce={fitBoundsNonce}
-              filteredCustomers={filteredCustomers}
-            />
-
-            {filteredCustomers.map((customer) => (
-              <CustomerPinMarker
-                key={customer.id}
-                customer={customer}
-                isSelected={customer.id === selectedId}
-                activeTemplate={activeTemplate}
-                onSelect={setSelectedId}
-                onCloseInfo={() => setSelectedId(null)}
-                onEdit={onSelectEdit}
-                onLogContact={onLogContact}
-                onOpenEmail={onOpenEmail}
-                onNotify={onNotify}
-                isAdmin={isAdmin}
-              />
-            ))}
-          </GoogleMap>
         )}
       </div>
     </div>
