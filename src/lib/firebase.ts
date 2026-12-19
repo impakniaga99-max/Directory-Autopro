@@ -2,14 +2,23 @@ import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { doc, getDoc, getDocFromServer, getFirestore } from 'firebase/firestore';
 
-// Konfigurasi projek Firebase pengguna (autopro-63e91)
+// Konfigurasi projek Firebase (utama: VITE_FIREBASE_* daripada .env / persekitaran hos)
 const firebaseConfig = {
-  apiKey: 'AIzaSyD7CRdMSlVYpL8y_3F4819pP3EcmY9w0K0',
-  authDomain: 'autopro-63e91.firebaseapp.com',
-  projectId: 'autopro-63e91',
-  storageBucket: 'autopro-63e91.firebasestorage.app',
-  messagingSenderId: '145308975280',
-  appId: '1:145308975280:web:3282defee05538e1c33b75',
+  apiKey:
+    import.meta.env.VITE_FIREBASE_API_KEY ||
+    'AIzaSyD7CRdMSlVYpL8y_3F4819pP3EcmY9w0K0',
+  authDomain:
+    import.meta.env.VITE_FIREBASE_AUTH_DOMAIN ||
+    'autopro-63e91.firebaseapp.com',
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'autopro-63e91',
+  storageBucket:
+    import.meta.env.VITE_FIREBASE_STORAGE_BUCKET ||
+    'autopro-63e91.firebasestorage.app',
+  messagingSenderId:
+    import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '145308975280',
+  appId:
+    import.meta.env.VITE_FIREBASE_APP_ID ||
+    '1:145308975280:web:3282defee05538e1c33b75',
 };
 
 export const app = initializeApp(firebaseConfig);
