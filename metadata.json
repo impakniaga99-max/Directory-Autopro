@@ -1,0 +1,6 @@
+{
+  "name": "Jejak Autopro",
+  "description": "Sistem pengkalan data pelanggan automotif dengan tindakan WhatsApp dan emel satu klik serta peta interaktif pengurusan lokasi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
