@@ -1,12 +1,14 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   Copy,
   Crosshair,
   ExternalLink,
+  Layers,
+  Loader2,
+  LocateFixed,
   Mail,
+  MapPin,
   Maximize2,
   MessageCircle,
   Navigation,
@@ -21,12 +23,16 @@ import type { Customer, CustomerStatus, MessageTemplate } from '../types/custome
 import { REGION_PRESETS, STATUS_LABELS } from '../data/seedData';
 import {
   buildDirectionsUrl,
+  buildGoogleMapsEmbedUrl,
+  buildGoogleMapsSearchUrl,
   buildShareLocationText,
   buildShareLocationWhatsAppUrl,
   buildWhatsAppUrl,
   formatPhoneDisplay,
   formatWebsiteDisplay,
   normalizeWebsiteUrl,
+  parseGoogleMapsCoords,
+  type GoogleMapsEmbedType,
 } from '../utils/messaging';
 
 interface CustomerMapViewProps {
@@ -47,60 +53,35 @@ interface CustomerMapViewProps {
   onCancelPickLocation: () => void;
 }
 
-const PIN_STYLES: Record<
-  CustomerStatus,
-  { background: string; borderColor: string; labelClass: string }
-> = {
-  aktif: {
-    background: '#15803D',
-    borderColor: '#14532D',
-    labelClass: 'text-emerald-700',
-  },
-  susulan: {
-    background: '#D97706',
-    borderColor: '#92400E',
-    labelClass: 'text-amber-700',
-  },
-  prospek: {
-    background: '#0E7490',
-    borderColor: '#155E75',
-    labelClass: 'text-cyan-700',
-  },
+const STATUS_TEXT_CLASS: Record<CustomerStatus, string> = {
+  aktif: 'text-emerald-700',
+  susulan: 'text-amber-700',
+  prospek: 'text-cyan-700',
 };
 
-const DEFAULT_CENTER: [number, number] = [4.2105, 108.9758];
-const DEFAULT_ZOOM = 6;
+const STATUS_DOT_CLASS: Record<CustomerStatus, string> = {
+  aktif: 'bg-emerald-700',
+  susulan: 'bg-amber-600',
+  prospek: 'bg-cyan-700',
+};
 
-function createPinIcon(status: CustomerStatus, isSelected: boolean): L.DivIcon {
-  const style = PIN_STYLES[status];
-  const width = isSelected ? 34 : 26;
-  const height = isSelected ? 44 : 34;
-  const stroke = isSelected ? '#0F172A' : style.borderColor;
-  const strokeWidth = isSelected ? 2.2 : 1.5;
+const DEFAULT_REGION = REGION_PRESETS[0] ?? {
+  id: 'all',
+  label: 'Semua Malaysia',
+  center: { lat: 4.2105, lng: 108.9758 },
+  zoom: 6,
+};
 
-  const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 28 36" fill="none" style="filter: drop-shadow(0 3px 6px rgba(15,23,42,0.32)); display:block;">
-      <path d="M14 1.5C7.1 1.5 1.5 7.1 1.5 14C1.5 23.4 14 34.5 14 34.5C14 34.5 26.5 23.4 26.5 14C26.5 7.1 20.9 1.5 14 1.5Z" fill="${style.background}" stroke="${stroke}" stroke-width="${strokeWidth}"/>
-      <circle cx="14" cy="14" r="5" fill="#FFFFFF"/>
-    </svg>
-  `;
-
-  return L.divIcon({
-    className: 'autopro-map-pin',
-    html: svg,
-    iconSize: [width, height],
-    iconAnchor: [width / 2, height - 1],
-  });
-}
-
-function escapeTooltipText(text: string): string {
-  return text
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
+const QUICK_CITY_PICKS = [
+  { label: 'Kuala Lumpur', lat: 3.139, lng: 101.6869 },
+  { label: 'Shah Alam', lat: 3.0733, lng: 101.5185 },
+  { label: 'Johor Bahru', lat: 1.4927, lng: 103.7414 },
+  { label: 'Pulau Pinang', lat: 5.4141, lng: 100.3288 },
+  { label: 'Ipoh', lat: 4.5975, lng: 101.0901 },
+  { label: 'Kuantan', lat: 3.8077, lng: 103.326 },
+  { label: 'Kuching', lat: 1.5533, lng: 110.3592 },
+  { label: 'Kota Kinabalu', lat: 5.9804, lng: 116.0735 },
+];
 
 export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
   customers,
@@ -122,21 +103,25 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | CustomerStatus>('all');
   const [selectedId, setSelectedId] = useState<string | null>(focusedCustomerId);
-  const [activeRegionId, setActiveRegionId] = useState('all');
+  const [activeRegionId, setActiveRegionId] = useState(DEFAULT_REGION.id);
+  const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number; zoom: number }>({
+    lat: DEFAULT_REGION.center.lat,
+    lng: DEFAULT_REGION.center.lng,
+    zoom: DEFAULT_REGION.zoom,
+  });
+  const [mapType, setMapType] = useState<GoogleMapsEmbedType>('m');
+  const [iframeLoading, setIframeLoading] = useState(true);
   const [listPanelOpen, setListPanelOpen] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
   const [shareOpen, setShareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const mapContainerRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const markersLayerRef = useRef<L.LayerGroup | null>(null);
-  const pickingLocationRef = useRef(pickingLocation);
-  const onPickLocationRef = useRef(onPickLocation);
-
-  pickingLocationRef.current = pickingLocation;
-  onPickLocationRef.current = onPickLocation;
+  // Coordinate picker state (for free keyless Google Maps embed mode)
+  const [coordInput, setCoordInput] = useState('');
+  const [pickerCoords, setPickerCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [pickerError, setPickerError] = useState<string | null>(null);
+  const [locatingGps, setLocatingGps] = useState(false);
 
   useEffect(() => {
     setShareOpen(false);
@@ -144,11 +129,38 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
   }, [selectedId]);
 
   useEffect(() => {
+    if (pickingLocation) {
+      setPickerError(null);
+      setCoordInput('');
+      setPickerCoords(null);
+    }
+  }, [pickingLocation]);
+
+  useEffect(() => {
     if (focusedCustomerId) {
       setSelectedId(focusedCustomerId);
+      const match = customers.find((c) => c.id === focusedCustomerId);
+      if (match) {
+        setMapCenter({ lat: match.lat, lng: match.lng, zoom: 16 });
+      }
       onClearFocus();
     }
-  }, [focusedCustomerId, onClearFocus]);
+  }, [focusedCustomerId, customers, onClearFocus]);
+
+  useEffect(() => {
+    if (!initialRegionId) return;
+    const preset = REGION_PRESETS.find((p) => p.id === initialRegionId);
+    if (preset) {
+      setActiveRegionId(preset.id);
+      setSelectedId(null);
+      setMapCenter({
+        lat: preset.center.lat,
+        lng: preset.center.lng,
+        zoom: preset.zoom,
+      });
+    }
+    onClearInitialRegion?.();
+  }, [initialRegionId, onClearInitialRegion]);
 
   const activeTemplate = useMemo(
     () => templates.find((t) => t.id === activeTemplateId) || templates[0],
@@ -177,121 +189,37 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
     [filteredCustomers, selectedId]
   );
 
-  // Initialize Leaflet map once with free OpenStreetMap tiles (zero API key required)
-  useEffect(() => {
-    const container = mapContainerRef.current;
-    if (!container || mapRef.current) return;
-
-    const map = L.map(container, {
-      center: DEFAULT_CENTER,
-      zoom: DEFAULT_ZOOM,
-      zoomControl: false,
-      scrollWheelZoom: true,
-    });
-
-    L.control.zoom({ position: 'bottomright' }).addTo(map);
-
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
-    }).addTo(map);
-
-    const markersLayer = L.layerGroup().addTo(map);
-
-    map.on('click', (ev: L.LeafletMouseEvent) => {
-      if (pickingLocationRef.current) {
-        onPickLocationRef.current({
-          lat: Number(ev.latlng.lat.toFixed(6)),
-          lng: Number(ev.latlng.lng.toFixed(6)),
-        });
-      } else {
-        setSelectedId(null);
-      }
-    });
-
-    mapRef.current = map;
-    markersLayerRef.current = markersLayer;
-
-    // Ensure accurate size after initial layout paint
-    const timer = window.setTimeout(() => map.invalidateSize(), 120);
-
-    return () => {
-      window.clearTimeout(timer);
-      map.remove();
-      mapRef.current = null;
-      markersLayerRef.current = null;
-    };
-  }, []);
-
-  // Re-measure map canvas whenever the side directory panel opens/closes
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    const timer = window.setTimeout(() => map.invalidateSize(), 150);
-    return () => window.clearTimeout(timer);
-  }, [listPanelOpen]);
-
-  // Apply initial region preset when routed from Halaman Utama
-  useEffect(() => {
-    if (!initialRegionId) return;
-    const preset = REGION_PRESETS.find((p) => p.id === initialRegionId);
-    const map = mapRef.current;
-    if (preset && map) {
-      setActiveRegionId(preset.id);
-      setSelectedId(null);
-      map.flyTo([preset.center.lat, preset.center.lng], preset.zoom, { duration: 0.6 });
+  const embedUrl = useMemo(() => {
+    if (pickingLocation && pickerCoords) {
+      return buildGoogleMapsEmbedUrl({
+        lat: pickerCoords.lat,
+        lng: pickerCoords.lng,
+        zoom: 16,
+        mapType,
+        pin: true,
+      });
     }
-    onClearInitialRegion?.();
-  }, [initialRegionId, onClearInitialRegion]);
-
-  // Sync status-colored markers whenever filtered customers or selection changes
-  useEffect(() => {
-    const layer = markersLayerRef.current;
-    if (!layer) return;
-    layer.clearLayers();
-
-    filteredCustomers.forEach((customer) => {
-      if (typeof customer.lat !== 'number' || typeof customer.lng !== 'number') return;
-      if (Number.isNaN(customer.lat) || Number.isNaN(customer.lng)) return;
-
-      const isSelected = customer.id === selectedId;
-      const marker = L.marker([customer.lat, customer.lng], {
-        icon: createPinIcon(customer.status, isSelected),
-        zIndexOffset: isSelected ? 1000 : 0,
-        title: `${customer.name} — ${customer.company}`,
+    if (selectedCustomer) {
+      return buildGoogleMapsEmbedUrl({
+        lat: selectedCustomer.lat,
+        lng: selectedCustomer.lng,
+        zoom: 16,
+        mapType,
+        pin: true,
       });
-
-      marker.bindTooltip(escapeTooltipText(customer.name), {
-        direction: 'top',
-        offset: [0, isSelected ? -42 : -32],
-        opacity: 0.94,
-      });
-
-      marker.on('click', (ev) => {
-        L.DomEvent.stopPropagation(ev);
-        if (pickingLocationRef.current) {
-          onPickLocationRef.current({
-            lat: Number(customer.lat.toFixed(6)),
-            lng: Number(customer.lng.toFixed(6)),
-          });
-          return;
-        }
-        setSelectedId(customer.id);
-      });
-
-      marker.addTo(layer);
+    }
+    return buildGoogleMapsEmbedUrl({
+      lat: mapCenter.lat,
+      lng: mapCenter.lng,
+      zoom: mapCenter.zoom,
+      mapType,
+      pin: false,
     });
-  }, [filteredCustomers, selectedId]);
+  }, [pickingLocation, pickerCoords, selectedCustomer, mapCenter, mapType]);
 
-  // Smoothly focus selected member pin
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !selectedCustomer) return;
-    const currentZoom = map.getZoom();
-    map.flyTo([selectedCustomer.lat, selectedCustomer.lng], Math.max(currentZoom, 13), {
-      duration: 0.55,
-    });
-  }, [selectedCustomer]);
+    setIframeLoading(true);
+  }, [embedUrl]);
 
   const handleSelectRegion = (
     regionId: string,
@@ -300,24 +228,74 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
   ) => {
     setActiveRegionId(regionId);
     setSelectedId(null);
-    mapRef.current?.flyTo([center.lat, center.lng], zoom, { duration: 0.55 });
+    setMapCenter({ lat: center.lat, lng: center.lng, zoom });
   };
 
-  const handleFitAll = () => {
+  const handleResetView = () => {
     setSelectedId(null);
-    setActiveRegionId('all');
-    const map = mapRef.current;
-    if (!map || filteredCustomers.length === 0) return;
+    setActiveRegionId(DEFAULT_REGION.id);
+    setMapCenter({
+      lat: DEFAULT_REGION.center.lat,
+      lng: DEFAULT_REGION.center.lng,
+      zoom: DEFAULT_REGION.zoom,
+    });
+  };
 
-    if (filteredCustomers.length === 1) {
-      map.flyTo([filteredCustomers[0].lat, filteredCustomers[0].lng], 13, { duration: 0.55 });
+  const handleSelectCustomer = (customer: Customer) => {
+    setSelectedId(customer.id);
+    setMapCenter({ lat: customer.lat, lng: customer.lng, zoom: 16 });
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setListPanelOpen(false);
+    }
+  };
+
+  const handleParseCoordInput = (value: string) => {
+    setCoordInput(value);
+    setPickerError(null);
+    const trimmed = value.trim();
+    if (!trimmed) {
+      setPickerCoords(null);
       return;
     }
+    const parsed = parseGoogleMapsCoords(trimmed);
+    if (parsed) {
+      setPickerCoords(parsed);
+    } else {
+      setPickerCoords(null);
+    }
+  };
 
-    const bounds = L.latLngBounds(
-      filteredCustomers.map((c) => [c.lat, c.lng] as [number, number])
+  const handleUseCurrentGps = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setPickerError('Pelayar ini tidak menyokong pengesanan GPS automatik.');
+      return;
+    }
+    setLocatingGps(true);
+    setPickerError(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const coords = {
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6)),
+        };
+        setPickerCoords(coords);
+        setCoordInput(`${coords.lat}, ${coords.lng}`);
+        setLocatingGps(false);
+      },
+      () => {
+        setPickerError('Tidak dapat mengakses lokasi GPS. Sila benarkan kebenaran lokasi atau tampal koordinat.');
+        setLocatingGps(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
     );
-    map.fitBounds(bounds, { padding: [56, 56], maxZoom: 14 });
+  };
+
+  const handleConfirmPickedCoords = () => {
+    if (!pickerCoords) {
+      setPickerError('Sila masukkan koordinat sah (contoh: 3.1390, 101.6869), tampal pautan Google Maps, atau guna GPS.');
+      return;
+    }
+    onPickLocation(pickerCoords);
   };
 
   const copyTextFallback = (text: string) => {
@@ -378,7 +356,7 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
                   Lokasi Ahli
                 </h2>
                 <span className="text-xs text-slate-500 tabular-nums whitespace-nowrap shrink-0">
-                  {filteredCustomers.length} pin
+                  {filteredCustomers.length} ahli
                 </span>
               </div>
               <button
@@ -434,9 +412,9 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
 
               <button
                 type="button"
-                onClick={handleFitAll}
-                title="Paparkan semua pin ahli"
-                aria-label="Paparkan semua pin ahli"
+                onClick={handleResetView}
+                title="Paparan seluruh Malaysia"
+                aria-label="Paparan seluruh Malaysia"
                 className="h-9 w-9 sm:h-8 sm:w-8 inline-flex items-center justify-center rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 transition-colors shrink-0 cursor-pointer"
               >
                 <Maximize2 className="h-3.5 w-3.5" />
@@ -449,7 +427,6 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
             {filteredCustomers.length > 0 ? (
               filteredCustomers.map((c) => {
                 const isSelected = c.id === selectedId;
-                const style = PIN_STYLES[c.status];
                 return (
                   <div
                     key={c.id}
@@ -459,32 +436,31 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
                   >
                     <button
                       type="button"
-                      onClick={() => {
-                        setSelectedId(c.id);
-                        if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-                          setListPanelOpen(false);
-                        }
-                      }}
+                      onClick={() => handleSelectCustomer(c)}
                       className="w-full text-left cursor-pointer"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <span className="text-sm font-medium text-slate-900 truncate">
-                          {c.name}
+                        <span className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-900 truncate min-w-0">
+                          <span
+                            className={`h-2 w-2 rounded-full shrink-0 ${STATUS_DOT_CLASS[c.status]}`}
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">{c.name}</span>
                         </span>
                         <span
-                          className={`text-[11px] font-semibold whitespace-nowrap shrink-0 ${style.labelClass}`}
+                          className={`text-[11px] font-semibold whitespace-nowrap shrink-0 ${STATUS_TEXT_CLASS[c.status]}`}
                         >
                           {STATUS_LABELS[c.status]}
                         </span>
                       </div>
-                      <p className="mt-0.5 text-xs text-slate-500 truncate">
+                      <p className="mt-0.5 pl-3.5 text-xs text-slate-500 truncate">
                         {c.company}
                         <span aria-hidden="true"> · </span>
                         {c.city}, {c.state}
                       </p>
                     </button>
 
-                    <div className="mt-2 flex items-center gap-3 text-xs">
+                    <div className="mt-2 pl-3.5 flex items-center gap-3 text-xs">
                       <a
                         href={buildWhatsAppUrl(c, activeTemplate)}
                         target="_blank"
@@ -525,14 +501,8 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
         </div>
       )}
 
-      {/* Right OpenStreetMap Canvas (Leaflet — 100% Free, Zero API Key) */}
-      <div className="relative flex-1 min-h-[340px] bg-slate-100 isolate">
-        <div
-          ref={mapContainerRef}
-          className={`w-full h-full z-0 ${pickingLocation ? 'cursor-crosshair' : ''}`}
-          aria-label="Peta interaktif lokasi ahli Autopro"
-        />
-
+      {/* Right Free Google Maps Canvas */}
+      <div className="relative flex-1 min-h-[360px] bg-slate-100">
         {/* Floating region jump toolbar */}
         <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
           <div className="pointer-events-auto flex items-center gap-2 min-w-0 max-w-full overflow-x-auto no-scrollbar">
@@ -557,7 +527,7 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
                   type="button"
                   onClick={() => handleSelectRegion(preset.id, preset.center, preset.zoom)}
                   className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    activeRegionId === preset.id
+                    activeRegionId === preset.id && !selectedCustomer
                       ? 'bg-cyan-700 text-white'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
@@ -568,26 +538,40 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
             </div>
           </div>
 
-          {/* Map pin color legend */}
-          <div className="pointer-events-auto hidden xl:flex items-center gap-3 px-3 py-1.5 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-lg shadow-sm text-xs text-slate-600 shrink-0">
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-700" aria-hidden="true" />
-              Aktif
-            </span>
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-              <span className="h-2.5 w-2.5 rounded-full bg-amber-600" aria-hidden="true" />
-              Susulan
-            </span>
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-              <span className="h-2.5 w-2.5 rounded-full bg-cyan-700" aria-hidden="true" />
-              Prospek
-            </span>
-          </div>
+          {/* Map type switcher (Peta Jalan / Satelit) */}
+          <button
+            type="button"
+            onClick={() => setMapType((prev) => (prev === 'm' ? 'k' : 'm'))}
+            title={mapType === 'm' ? 'Tukar ke paparan satelit' : 'Tukar ke paparan peta jalan'}
+            aria-label={mapType === 'm' ? 'Tukar ke paparan satelit' : 'Tukar ke paparan peta jalan'}
+            className="pointer-events-auto h-[36px] inline-flex items-center gap-1.5 px-3 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-lg shadow-sm text-xs font-medium text-slate-800 hover:bg-cyan-50/70 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Layers className="h-3.5 w-3.5 text-cyan-700" />
+            <span className="hidden sm:inline">{mapType === 'm' ? 'Satelit' : 'Peta'}</span>
+          </button>
         </div>
 
-        {/* Selected pin detail card (native React UI for reliable WhatsApp/Email/Share actions) */}
+        {/* Loading indicator while iframe updates */}
+        {iframeLoading && (
+          <div className="pointer-events-none absolute top-14 right-3 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/95 border border-slate-200 rounded-md shadow-xs text-[11px] font-medium text-slate-600">
+            <Loader2 className="h-3 w-3 animate-spin text-cyan-700" />
+            <span>Memuatkan peta...</span>
+          </div>
+        )}
+
+        {/* Helpful selection prompt when browsing overview */}
+        {!selectedCustomer && !pickingLocation && filteredCustomers.length > 0 && (
+          <div className="pointer-events-none absolute bottom-3 left-3 right-3 sm:right-auto z-20 inline-flex items-center gap-2 px-3 py-2 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-lg shadow-sm text-xs text-slate-700 max-w-md">
+            <MapPin className="h-3.5 w-3.5 text-cyan-700 shrink-0" />
+            <span>
+              Pilih mana-mana ahli dalam <strong className="font-semibold text-slate-900">Senarai</strong> untuk fokus terus ke pin Google Maps.
+            </span>
+          </div>
+        )}
+
+        {/* Selected pin detail card */}
         {selectedCustomer && !pickingLocation && (
-          <div className="absolute bottom-3 left-3 right-3 sm:right-auto sm:w-[320px] z-30 bg-white border border-slate-200 rounded-xl shadow-lg p-3.5 text-slate-900">
+          <div className="absolute bottom-3 left-3 right-3 sm:right-auto sm:w-[330px] z-30 bg-white border border-slate-200 rounded-xl shadow-lg p-3.5 text-slate-900">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="font-display text-sm font-bold text-slate-900 truncate">
@@ -596,9 +580,7 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
                 <p className="text-xs text-slate-500 mt-0.5 truncate">
                   {selectedCustomer.company}
                   <span aria-hidden="true"> · </span>
-                  <span
-                    className={`font-semibold ${PIN_STYLES[selectedCustomer.status].labelClass}`}
-                  >
+                  <span className={`font-semibold ${STATUS_TEXT_CLASS[selectedCustomer.status]}`}>
                     {STATUS_LABELS[selectedCustomer.status]}
                   </span>
                 </p>
@@ -637,7 +619,7 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => onLogContact(selectedCustomer.id, 'WhatsApp')}
-                className="h-8 inline-flex items-center justify-center gap-1.5 rounded-md text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 transition-colors"
+                className="h-9 sm:h-8 inline-flex items-center justify-center gap-1.5 rounded-md text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 transition-colors"
               >
                 <MessageCircle className="h-3.5 w-3.5 shrink-0" />
                 <span>WhatsApp</span>
@@ -646,7 +628,7 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenEmail(selectedCustomer)}
-                className="h-8 inline-flex items-center justify-center gap-1.5 rounded-md text-xs font-medium text-slate-800 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+                className="h-9 sm:h-8 inline-flex items-center justify-center gap-1.5 rounded-md text-xs font-medium text-slate-800 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
               >
                 <Mail className="h-3.5 w-3.5 shrink-0" />
                 <span>Emel</span>
@@ -665,7 +647,7 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
               </a>
             )}
 
-            {/* Share location drawer for sending Google Maps directions */}
+            {/* Share location drawer */}
             {shareOpen && (
               <div className="mt-2.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
                 <div className="flex items-center justify-between">
@@ -727,59 +709,169 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
               </div>
             )}
 
-            {/* Footer actions: Google Maps Directions (free, no API), Share, Edit */}
-            <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-              <a
-                href={buildDirectionsUrl(selectedCustomer)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-cyan-700 hover:text-cyan-800 whitespace-nowrap"
-              >
-                <Navigation className="h-3.5 w-3.5" />
-                <span>Arah Google Maps</span>
-              </a>
+            {/* Footer actions: Directions, Open Google Maps, Share, Edit */}
+            <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs flex-wrap">
+              <div className="flex items-center gap-3">
+                <a
+                  href={buildDirectionsUrl(selectedCustomer)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-medium text-cyan-700 hover:text-cyan-800 whitespace-nowrap"
+                >
+                  <Navigation className="h-3.5 w-3.5" />
+                  <span>Arah</span>
+                </a>
+                <a
+                  href={buildGoogleMapsSearchUrl(selectedCustomer)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap"
+                >
+                  <ExternalLink className="h-3 w-3" />
+                  <span>Google Maps</span>
+                </a>
+              </div>
 
-              <button
-                type="button"
-                onClick={() => setShareOpen((prev) => !prev)}
-                className={`inline-flex items-center gap-1 font-medium whitespace-nowrap cursor-pointer ${
-                  shareOpen ? 'text-slate-900' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Share2 className="h-3.5 w-3.5" />
-                <span>Kongsi</span>
-              </button>
-
-              {isAdmin && (
+              <div className="flex items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => onSelectEdit(selectedCustomer)}
-                  className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap cursor-pointer"
+                  onClick={() => setShareOpen((prev) => !prev)}
+                  className={`inline-flex items-center gap-1 font-medium whitespace-nowrap cursor-pointer ${
+                    shareOpen ? 'text-slate-900' : 'text-slate-600 hover:text-slate-900'
+                  }`}
                 >
-                  <Pencil className="h-3 w-3" />
-                  <span>Sunting</span>
+                  <Share2 className="h-3.5 w-3.5" />
+                  <span>Kongsi</span>
                 </button>
-              )}
+
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectEdit(selectedCustomer)}
+                    className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap cursor-pointer"
+                  >
+                    <Pencil className="h-3 w-3" />
+                    <span>Sunting</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         )}
 
-        {/* Location picker helper banner */}
+        {/* Free-embed coordinate picker overlay */}
         {pickingLocation && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 px-4 py-2.5 bg-slate-900 text-white rounded-lg shadow-lg text-xs sm:text-sm max-w-[92%]">
-            <Crosshair className="h-4 w-4 text-cyan-300 shrink-0" />
-            <span className="truncate">
-              Klik mana-mana titik pada peta untuk menetapkan lokasi ahli.
-            </span>
-            <button
-              type="button"
-              onClick={onCancelPickLocation}
-              className="px-2.5 py-1 rounded bg-white/15 hover:bg-white/25 text-xs font-medium whitespace-nowrap cursor-pointer shrink-0"
-            >
-              Batal
-            </button>
+          <div className="absolute bottom-3 left-3 right-3 sm:right-auto sm:w-[400px] z-30 bg-white border border-slate-200 rounded-xl shadow-xl p-4 space-y-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Crosshair className="h-4 w-4 text-cyan-700 shrink-0" />
+                <div>
+                  <p className="font-display text-sm font-semibold text-slate-900">
+                    Tetapkan Koordinat Lokasi
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Guna GPS, tampal pautan Google Maps, atau pilih bandar.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onCancelPickLocation}
+                aria-label="Batal pilih lokasi"
+                className="p-1 text-slate-400 hover:text-slate-700 rounded cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              <input
+                type="text"
+                value={coordInput}
+                onChange={(e) => handleParseCoordInput(e.target.value)}
+                placeholder="Contoh: 3.1390, 101.6869 atau pautan Google Maps"
+                aria-label="Koordinat atau pautan Google Maps"
+                className="w-full h-10 px-3 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-cyan-700 focus:outline-none"
+              />
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleUseCurrentGps}
+                  disabled={locatingGps}
+                  className="h-9 flex-1 inline-flex items-center justify-center gap-1.5 px-3 rounded-lg text-xs font-medium text-cyan-800 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200/70 transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  {locatingGps ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <LocateFixed className="h-3.5 w-3.5" />
+                  )}
+                  <span>{locatingGps ? 'Mengesan GPS...' : 'Guna GPS Semasa'}</span>
+                </button>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {QUICK_CITY_PICKS.map((city) => (
+                  <button
+                    key={city.label}
+                    type="button"
+                    onClick={() => {
+                      setPickerCoords({ lat: city.lat, lng: city.lng });
+                      setCoordInput(`${city.lat}, ${city.lng}`);
+                      setPickerError(null);
+                    }}
+                    className="px-2 py-1 text-[11px] font-medium rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
+                  >
+                    {city.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {pickerCoords && (
+              <p className="text-[11px] font-mono text-emerald-700 tabular-nums">
+                Pratonton: {pickerCoords.lat.toFixed(6)}, {pickerCoords.lng.toFixed(6)}
+              </p>
+            )}
+
+            {pickerError && (
+              <p className="text-[11px] text-rose-700 leading-snug">{pickerError}</p>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={onCancelPickLocation}
+                className="h-9 px-3 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmPickedCoords}
+                className="h-9 px-3.5 rounded-lg text-xs font-medium text-white bg-cyan-700 hover:bg-cyan-800 transition-colors cursor-pointer"
+              >
+                Gunakan Lokasi Ini
+              </button>
+            </div>
           </div>
         )}
+
+        {/* Free official Google Maps Embed iframe (no API key or billing required) */}
+        <iframe
+          key={embedUrl}
+          title={
+            selectedCustomer
+              ? `Peta Google Maps: ${selectedCustomer.name}`
+              : 'Peta Google Maps Malaysia'
+          }
+          src={embedUrl}
+          onLoad={() => setIframeLoading(false)}
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+          allowFullScreen
+          className="w-full h-full border-0"
+        />
       </div>
     </div>
   );

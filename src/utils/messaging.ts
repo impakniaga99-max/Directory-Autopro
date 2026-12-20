@@ -73,6 +73,64 @@ export function buildDirectionsUrl(customer: Customer): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${customer.lat},${customer.lng}`;
 }
 
+export function buildGoogleMapsSearchUrl(customer: Customer): string {
+  return `https://www.google.com/maps/search/?api=1&query=${customer.lat},${customer.lng}`;
+}
+
+export type GoogleMapsEmbedType = 'm' | 'k';
+
+export function buildGoogleMapsEmbedUrl(params: {
+  lat: number;
+  lng: number;
+  zoom: number;
+  mapType?: GoogleMapsEmbedType;
+  pin?: boolean;
+}): string {
+  const { lat, lng, zoom, mapType = 'm', pin = false } = params;
+  const base = new URL('https://maps.google.com/maps');
+  if (pin) {
+    base.searchParams.set('q', `${lat},${lng}`);
+  } else {
+    base.searchParams.set('ll', `${lat},${lng}`);
+  }
+  base.searchParams.set('hl', 'ms');
+  base.searchParams.set('z', String(zoom));
+  base.searchParams.set('t', mapType);
+  base.searchParams.set('output', 'embed');
+  return base.toString();
+}
+
+export function parseGoogleMapsCoords(input: string): { lat: number; lng: number } | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+
+  const patterns = [
+    /@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/,
+    /[?&](?:q|ll|destination)=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/i,
+    /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/,
+    /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/,
+  ];
+
+  for (const pattern of patterns) {
+    const match = trimmed.match(pattern);
+    if (!match) continue;
+    const lat = Number(match[1]);
+    const lng = Number(match[2]);
+    if (
+      Number.isFinite(lat) &&
+      Number.isFinite(lng) &&
+      lat >= -90 &&
+      lat <= 90 &&
+      lng >= -180 &&
+      lng <= 180
+    ) {
+      return { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
+    }
+  }
+
+  return null;
+}
+
 export function buildShareLocationText(customer: Customer): string {
   const directionsUrl = buildDirectionsUrl(customer);
   const lines = [
