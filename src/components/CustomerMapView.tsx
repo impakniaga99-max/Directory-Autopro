@@ -62,9 +62,9 @@ const PIN_STYLES: Record<
     labelClass: 'text-amber-700',
   },
   prospek: {
-    background: '#1D4ED8',
-    borderColor: '#1E3A8A',
-    labelClass: 'text-blue-700',
+    background: '#0E7490',
+    borderColor: '#155E75',
+    labelClass: 'text-cyan-700',
   },
 };
 
@@ -123,7 +123,9 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
   const [statusFilter, setStatusFilter] = useState<'all' | CustomerStatus>('all');
   const [selectedId, setSelectedId] = useState<string | null>(focusedCustomerId);
   const [activeRegionId, setActiveRegionId] = useState('all');
-  const [listPanelOpen, setListPanelOpen] = useState(true);
+  const [listPanelOpen, setListPanelOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
   const [shareOpen, setShareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -365,10 +367,10 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
   const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
   return (
-    <div className="flex flex-col lg:flex-row bg-white border border-slate-200 rounded-xl overflow-hidden h-[calc(100vh-140px)] min-h-[560px]">
+    <div className="flex flex-col lg:flex-row bg-white border border-slate-200 rounded-xl overflow-hidden h-full min-h-[480px] lg:min-h-[560px]">
       {/* Left directory panel */}
       {listPanelOpen && (
-        <div className="w-full lg:w-[340px] shrink-0 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-200 max-h-[42%] lg:max-h-full">
+        <div className="w-full lg:w-[340px] shrink-0 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-200 max-h-[46%] lg:max-h-full">
           <div className="p-4 border-b border-slate-200 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
@@ -401,7 +403,7 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari bandar, negeri, nama..."
                 aria-label="Cari lokasi ahli"
-                className="w-full h-9 pl-9 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-600 focus:outline-none"
+                className="w-full h-10 sm:h-9 pl-9 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-cyan-700 focus:outline-none"
               />
             </div>
 
@@ -421,7 +423,7 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
                     onClick={() => setStatusFilter(tab.value)}
                     className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       statusFilter === tab.value
-                        ? 'bg-white text-slate-900 shadow-xs'
+                        ? 'bg-white text-cyan-900 shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -435,7 +437,7 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
                 onClick={handleFitAll}
                 title="Paparkan semua pin ahli"
                 aria-label="Paparkan semua pin ahli"
-                className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 transition-colors shrink-0 cursor-pointer"
+                className="h-9 w-9 sm:h-8 sm:w-8 inline-flex items-center justify-center rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 transition-colors shrink-0 cursor-pointer"
               >
                 <Maximize2 className="h-3.5 w-3.5" />
               </button>
@@ -452,12 +454,17 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
                   <div
                     key={c.id}
                     className={`px-4 py-3 transition-colors ${
-                      isSelected ? 'bg-blue-50/75' : 'hover:bg-slate-50'
+                      isSelected ? 'bg-cyan-50/75' : 'hover:bg-slate-50'
                     }`}
                   >
                     <button
                       type="button"
-                      onClick={() => setSelectedId(c.id)}
+                      onClick={() => {
+                        setSelectedId(c.id);
+                        if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+                          setListPanelOpen(false);
+                        }
+                      }}
                       className="w-full text-left cursor-pointer"
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -500,7 +507,7 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
                         href={buildDirectionsUrl(c)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-medium text-blue-700 hover:text-blue-800 ml-auto"
+                        className="inline-flex items-center gap-1 font-medium text-cyan-700 hover:text-cyan-800 ml-auto"
                       >
                         <Navigation className="h-3 w-3" />
                         <span>Laluan</span>
@@ -527,23 +534,23 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
         />
 
         {/* Floating region jump toolbar */}
-        <div className="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-          <div className="pointer-events-auto flex flex-wrap items-center gap-2">
+        <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
+          <div className="pointer-events-auto flex items-center gap-2 min-w-0 max-w-full overflow-x-auto no-scrollbar">
             {!listPanelOpen && (
               <button
                 type="button"
                 onClick={() => setListPanelOpen(true)}
-                className="h-[34px] inline-flex items-center gap-1.5 px-3 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-lg shadow-sm text-xs font-medium text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="h-[36px] inline-flex items-center gap-1.5 px-3 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-lg shadow-sm text-xs font-medium text-slate-800 hover:bg-cyan-50/70 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <PanelLeftOpen className="h-3.5 w-3.5 text-slate-600" />
-                <span>Senarai Lokasi</span>
+                <PanelLeftOpen className="h-3.5 w-3.5 text-cyan-700" />
+                <span>Senarai</span>
                 <span className="font-mono text-slate-500 tabular-nums">
                   ({filteredCustomers.length})
                 </span>
               </button>
             )}
 
-            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-lg shadow-sm">
+            <div className="inline-flex flex-nowrap items-center gap-1 p-1 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-lg shadow-sm shrink-0">
               {REGION_PRESETS.map((preset) => (
                 <button
                   key={preset.id}
@@ -551,7 +558,7 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
                   onClick={() => handleSelectRegion(preset.id, preset.center, preset.zoom)}
                   className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     activeRegionId === preset.id
-                      ? 'bg-slate-900 text-white'
+                      ? 'bg-cyan-700 text-white'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 >
@@ -562,7 +569,7 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
           </div>
 
           {/* Map pin color legend */}
-          <div className="pointer-events-auto hidden xl:flex items-center gap-3 px-3 py-1.5 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-lg shadow-sm text-xs text-slate-600">
+          <div className="pointer-events-auto hidden xl:flex items-center gap-3 px-3 py-1.5 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-lg shadow-sm text-xs text-slate-600 shrink-0">
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <span className="h-2.5 w-2.5 rounded-full bg-emerald-700" aria-hidden="true" />
               Aktif
@@ -572,7 +579,7 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
               Susulan
             </span>
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-              <span className="h-2.5 w-2.5 rounded-full bg-blue-700" aria-hidden="true" />
+              <span className="h-2.5 w-2.5 rounded-full bg-cyan-700" aria-hidden="true" />
               Prospek
             </span>
           </div>
@@ -651,7 +658,7 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
                 href={normalizeWebsiteUrl(selectedCustomer.website)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-1.5 h-8 w-full inline-flex items-center justify-center gap-1.5 rounded-md text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200/70 transition-colors px-2"
+                className="mt-1.5 h-9 sm:h-8 w-full inline-flex items-center justify-center gap-1.5 rounded-md text-xs font-medium text-cyan-800 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200/70 transition-colors px-2"
               >
                 <span className="truncate">{formatWebsiteDisplay(selectedCustomer.website)}</span>
                 <ExternalLink className="h-3 w-3 shrink-0" />
@@ -726,7 +733,7 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
                 href={buildDirectionsUrl(selectedCustomer)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-blue-700 hover:text-blue-800 whitespace-nowrap"
+                className="inline-flex items-center gap-1 font-medium text-cyan-700 hover:text-cyan-800 whitespace-nowrap"
               >
                 <Navigation className="h-3.5 w-3.5" />
                 <span>Arah Google Maps</span>
@@ -760,7 +767,7 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
         {/* Location picker helper banner */}
         {pickingLocation && (
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 px-4 py-2.5 bg-slate-900 text-white rounded-lg shadow-lg text-xs sm:text-sm max-w-[92%]">
-            <Crosshair className="h-4 w-4 text-blue-300 shrink-0" />
+            <Crosshair className="h-4 w-4 text-cyan-300 shrink-0" />
             <span className="truncate">
               Klik mana-mana titik pada peta untuk menetapkan lokasi ahli.
             </span>

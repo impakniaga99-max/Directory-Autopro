@@ -121,13 +121,13 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
                 type="button"
                 onClick={() => setSelectedId(tpl.id)}
                 className={`w-full text-left px-5 py-4 transition-colors cursor-pointer ${
-                  isSelected ? 'bg-blue-50/70' : 'hover:bg-slate-50'
+                  isSelected ? 'bg-cyan-50/75' : 'hover:bg-slate-50'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span
                     className={`text-sm font-medium truncate ${
-                      isSelected ? 'text-blue-900' : 'text-slate-900'
+                      isSelected ? 'text-cyan-900' : 'text-slate-900'
                     }`}
                   >
                     {tpl.title}
@@ -169,7 +169,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onSetActiveTemplate(draft.id)}
-                  className="h-9 inline-flex items-center gap-1.5 px-3.5 rounded-lg text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="h-10 sm:h-9 inline-flex items-center gap-1.5 px-3.5 rounded-lg text-xs font-medium text-white bg-cyan-700 hover:bg-cyan-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Check className="h-3.5 w-3.5" />
                   <span>Gunakan Sebagai Lalai</span>
@@ -224,7 +224,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
                 readOnly={!isAdmin}
                 value={draft.title}
                 onChange={(e) => updateDraft({ title: e.target.value })}
-                className="mt-1.5 w-full h-10 px-3 text-sm bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none read-only:bg-slate-50 read-only:text-slate-600"
+                className="mt-1.5 w-full h-11 sm:h-10 px-3 text-sm bg-white border border-slate-200 rounded-lg focus:border-cyan-700 focus:outline-none read-only:bg-slate-50 read-only:text-slate-600"
               />
             </label>
 
@@ -235,7 +235,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
                 readOnly={!isAdmin}
                 value={draft.category}
                 onChange={(e) => updateDraft({ category: e.target.value })}
-                className="mt-1.5 w-full h-10 px-3 text-sm bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none read-only:bg-slate-50 read-only:text-slate-600"
+                className="mt-1.5 w-full h-11 sm:h-10 px-3 text-sm bg-white border border-slate-200 rounded-lg focus:border-cyan-700 focus:outline-none read-only:bg-slate-50 read-only:text-slate-600"
               />
             </label>
           </div>
@@ -254,7 +254,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
                       key={v}
                       type="button"
                       onClick={() => appendVariable('whatsappBody', v)}
-                      className="px-2 py-0.5 text-xs font-mono text-slate-600 bg-slate-100 hover:bg-slate-200 rounded transition-colors cursor-pointer"
+                      className="px-2 py-1 text-xs font-mono text-cyan-800 bg-cyan-50 hover:bg-cyan-100 rounded transition-colors cursor-pointer"
                     >
                       {v}
                     </button>
@@ -267,14 +267,14 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
               readOnly={!isAdmin}
               value={draft.whatsappBody}
               onChange={(e) => updateDraft({ whatsappBody: e.target.value })}
-              className="w-full p-3 text-sm bg-white border border-slate-200 rounded-lg leading-relaxed focus:border-blue-600 focus:outline-none read-only:bg-slate-50 read-only:text-slate-600"
+              className="w-full p-3 text-sm bg-white border border-slate-200 rounded-lg leading-relaxed focus:border-cyan-700 focus:outline-none read-only:bg-slate-50 read-only:text-slate-600"
             />
           </div>
 
           {/* Email template */}
           <div className="space-y-3 pt-2 border-t border-slate-100">
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700">
-              <Mail className="h-3.5 w-3.5 text-blue-700" />
+              <Mail className="h-3.5 w-3.5 text-cyan-700" />
               <span>Subjek &amp; Isi Emel</span>
             </span>
 
@@ -284,7 +284,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
               value={draft.emailSubject}
               onChange={(e) => updateDraft({ emailSubject: e.target.value })}
               placeholder="Subjek emel"
-              className="w-full h-10 px-3 text-sm bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none read-only:bg-slate-50 read-only:text-slate-600"
+              className="w-full h-11 sm:h-10 px-3 text-sm bg-white border border-slate-200 rounded-lg focus:border-cyan-700 focus:outline-none read-only:bg-slate-50 read-only:text-slate-600"
             />
 
             <textarea
@@ -292,7 +292,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
               readOnly={!isAdmin}
               value={draft.emailBody}
               onChange={(e) => updateDraft({ emailBody: e.target.value })}
-              className="w-full p-3 text-sm bg-white border border-slate-200 rounded-lg leading-relaxed focus:border-blue-600 focus:outline-none read-only:bg-slate-50 read-only:text-slate-600"
+              className="w-full p-3 text-sm bg-white border border-slate-200 rounded-lg leading-relaxed focus:border-cyan-700 focus:outline-none read-only:bg-slate-50 read-only:text-slate-600"
             />
           </div>
         </div>
@@ -326,7 +326,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
                 </p>
               </div>
               <div className="md:border-l md:border-slate-200 md:pl-6">
-                <p className="text-xs font-medium text-blue-800 mb-2">Emel</p>
+                <p className="text-xs font-medium text-cyan-800 mb-2">Emel</p>
                 <p className="text-xs font-semibold text-slate-900 mb-1.5">
                   {interpolateTemplate(draft.emailSubject, previewCustomer)}
                 </p>

@@ -582,8 +582,15 @@ export default function App() {
           />
 
           <div className="flex-1 flex flex-col min-w-0 min-h-0">
+            {/* Subtle top accent stripe on mobile or when sidebar is collapsed */}
+            <div
+              className={`h-[3px] w-full shrink-0 autopro-accent-rule ${
+                sidebarOpen ? 'lg:hidden' : ''
+              }`}
+              aria-hidden="true"
+            />
             {/* Top Workspace Header */}
-            <header className="h-16 shrink-0 bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+            <header className="h-14 lg:h-16 shrink-0 bg-white border-b border-slate-200 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
               <div className="flex items-center gap-3 min-w-0">
                 <button
                   type="button"
@@ -621,7 +628,7 @@ export default function App() {
                     <img
                       src="/assets/aistudio/image_4a46e1ae.png"
                       alt="AUTOPRO"
-                      className="h-8 w-auto object-contain"
+                      className="h-7 sm:h-8 w-auto object-contain"
                     />
                   </button>
                   <span
@@ -632,7 +639,7 @@ export default function App() {
                   >
                     /
                   </span>
-                  <h1 className="font-display font-semibold text-slate-900 truncate">
+                  <h1 className="hidden sm:block font-display font-semibold text-slate-900 truncate">
                     {pageMeta.heading}
                   </h1>
                 </div>
@@ -658,12 +665,12 @@ export default function App() {
                       ? 'Tambah ahli baharu'
                       : 'Log masuk admin diperlukan untuk menambah ahli'
                   }
-                  className="h-10 inline-flex items-center gap-1.5 px-4 rounded-lg text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="h-10 inline-flex items-center gap-1.5 px-3 sm:px-4 rounded-lg text-xs sm:text-sm font-medium text-white bg-cyan-700 hover:bg-cyan-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {isAdmin ? (
-                    <Plus className="h-4 w-4" />
+                    <Plus className="h-4 w-4 shrink-0" />
                   ) : (
-                    <Lock className="h-3.5 w-3.5" />
+                    <Lock className="h-3.5 w-3.5 shrink-0" />
                   )}
                   <span>Tambah Ahli</span>
                 </button>
@@ -674,8 +681,8 @@ export default function App() {
             <main
               className={`flex-1 min-h-0 overflow-y-auto ${
                 activePage === 'map'
-                  ? 'p-4 sm:p-5'
-                  : 'px-4 sm:px-6 lg:px-8 py-6'
+                  ? 'p-3 sm:p-5 pb-20 lg:pb-5'
+                  : 'px-4 sm:px-6 lg:px-8 pt-5 sm:pt-6 pb-24 lg:pb-8'
               }`}
             >
               <div className={activePage === 'map' ? 'h-full' : 'max-w-[1400px] mx-auto'}>
@@ -808,7 +815,7 @@ export default function App() {
           <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-5 right-5 z-50 px-4 py-2.5 bg-slate-900 text-white text-xs sm:text-sm font-medium rounded-lg shadow-lg"
+            className="fixed bottom-20 lg:bottom-5 right-4 lg:right-5 left-4 sm:left-auto z-50 px-4 py-2.5 bg-slate-900 text-white text-xs sm:text-sm font-medium rounded-lg shadow-lg text-center sm:text-left"
           >
             {toast}
           </div>

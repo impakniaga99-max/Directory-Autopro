@@ -129,19 +129,20 @@ export const CustomerDrawer: React.FC<CustomerDrawerProps> = ({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={customer ? 'Butiran Pelanggan' : 'Maklumat Pelanggan Baru'}
+        aria-label={customer ? 'Butiran Ahli' : 'Maklumat Ahli Baru'}
         className="relative z-10 w-full max-w-lg bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col"
       >
+        <div className="h-[3px] w-full shrink-0 autopro-accent-rule" aria-hidden="true" />
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
-          <div>
-            <h2 className="font-display text-base font-bold text-slate-900">
-              {customer ? customer.name : 'Maklumat Pelanggan Baru'}
+        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-200">
+          <div className="min-w-0 pr-2">
+            <h2 className="font-display text-base font-bold text-slate-900 truncate">
+              {customer ? customer.name : 'Maklumat Ahli Baru'}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               {customer
                 ? `Hubungan terakhir: ${formatMalayDate(customer.lastContactDate)}`
-                : 'Rekod baharu akan terus dipaparkan dalam jadual dan peta lokasi.'}
+                : 'Rekod baharu akan terus dipaparkan dalam direktori dan peta lokasi.'}
             </p>
           </div>
           <button
@@ -192,7 +193,7 @@ export const CustomerDrawer: React.FC<CustomerDrawerProps> = ({
             <button
               type="button"
               onClick={() => onViewOnMap(customer)}
-              className="h-9 inline-flex items-center gap-1.5 px-3 rounded-lg text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors ml-auto cursor-pointer"
+              className="h-9 inline-flex items-center gap-1.5 px-3 rounded-lg text-xs font-medium text-cyan-800 bg-cyan-50 hover:bg-cyan-100 transition-colors ml-auto cursor-pointer"
             >
               <MapPin className="h-3.5 w-3.5" />
               <span>Lihat di Peta</span>
@@ -217,7 +218,7 @@ export const CustomerDrawer: React.FC<CustomerDrawerProps> = ({
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="Contoh: Ahmad Farid bin Latif"
-                className="mt-1 w-full h-10 px-3 text-sm border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                className="mt-1 w-full h-11 sm:h-10 px-3 text-sm border border-slate-200 rounded-lg focus:border-cyan-700 focus:outline-none"
               />
             </label>
 
@@ -228,7 +229,7 @@ export const CustomerDrawer: React.FC<CustomerDrawerProps> = ({
                 value={form.company}
                 onChange={(e) => setForm({ ...form, company: e.target.value })}
                 placeholder="Contoh: Maju Jaya Sdn Bhd"
-                className="mt-1 w-full h-10 px-3 text-sm border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                className="mt-1 w-full h-11 sm:h-10 px-3 text-sm border border-slate-200 rounded-lg focus:border-cyan-700 focus:outline-none"
               />
             </label>
 
@@ -243,7 +244,7 @@ export const CustomerDrawer: React.FC<CustomerDrawerProps> = ({
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
                   placeholder="0123456789"
-                  className="mt-1 w-full h-10 px-3 text-sm font-mono border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                  className="mt-1 w-full h-11 sm:h-10 px-3 text-sm font-mono border border-slate-200 rounded-lg focus:border-cyan-700 focus:outline-none"
                 />
               </label>
 
@@ -254,7 +255,7 @@ export const CustomerDrawer: React.FC<CustomerDrawerProps> = ({
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   placeholder="nama@syarikat.my"
-                  className="mt-1 w-full h-10 px-3 text-sm border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                  className="mt-1 w-full h-11 sm:h-10 px-3 text-sm border border-slate-200 rounded-lg focus:border-cyan-700 focus:outline-none"
                 />
               </label>
             </div>
@@ -266,7 +267,7 @@ export const CustomerDrawer: React.FC<CustomerDrawerProps> = ({
                 value={form.website}
                 onChange={(e) => setForm({ ...form, website: e.target.value })}
                 placeholder="https://www.syarikat.my"
-                className="mt-1 w-full h-10 px-3 text-sm border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                className="mt-1 w-full h-11 sm:h-10 px-3 text-sm border border-slate-200 rounded-lg focus:border-cyan-700 focus:outline-none"
               />
             </label>
 
@@ -276,8 +277,8 @@ export const CustomerDrawer: React.FC<CustomerDrawerProps> = ({
                 rows={3}
                 value={form.notes}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                placeholder="Nota penting, keutamaan masa dihubungi atau keperluan pelanggan..."
-                className="mt-1 w-full p-3 text-sm border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                placeholder="Kepakaran bengkel, kawasan liputan atau nota penting..."
+                className="mt-1 w-full p-3 text-sm border border-slate-200 rounded-lg focus:border-cyan-700 focus:outline-none"
               />
             </label>
           </div>
@@ -291,7 +292,7 @@ export const CustomerDrawer: React.FC<CustomerDrawerProps> = ({
               <button
                 type="button"
                 onClick={onRequestPickOnMap}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 hover:text-blue-800 cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-cyan-700 hover:text-cyan-800 cursor-pointer"
               >
                 <Crosshair className="h-3.5 w-3.5" />
                 <span>Pilih Titik di Peta</span>
@@ -306,7 +307,7 @@ export const CustomerDrawer: React.FC<CustomerDrawerProps> = ({
                   onChange={(e) =>
                     setForm({ ...form, status: e.target.value as CustomerStatus })
                   }
-                  className="mt-1 w-full h-10 px-3 text-sm border border-slate-200 rounded-lg bg-white focus:border-blue-600 focus:outline-none"
+                  className="mt-1 w-full h-11 sm:h-10 px-3 text-sm border border-slate-200 rounded-lg bg-white focus:border-cyan-700 focus:outline-none"
                 >
                   <option value="aktif">Aktif</option>
                   <option value="susulan">Susulan</option>
@@ -319,7 +320,7 @@ export const CustomerDrawer: React.FC<CustomerDrawerProps> = ({
                 <select
                   value={form.state}
                   onChange={(e) => setForm({ ...form, state: e.target.value })}
-                  className="mt-1 w-full h-10 px-3 text-sm border border-slate-200 rounded-lg bg-white focus:border-blue-600 focus:outline-none"
+                  className="mt-1 w-full h-11 sm:h-10 px-3 text-sm border border-slate-200 rounded-lg bg-white focus:border-cyan-700 focus:outline-none"
                 >
                   {MALAYSIA_STATES.map((st) => (
                     <option key={st} value={st}>
@@ -336,7 +337,7 @@ export const CustomerDrawer: React.FC<CustomerDrawerProps> = ({
                   value={form.address}
                   onChange={(e) => setForm({ ...form, address: e.target.value })}
                   placeholder="Contoh: Jalan Utama, Petaling Jaya"
-                  className="mt-1 w-full h-10 px-3 text-sm border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                  className="mt-1 w-full h-11 sm:h-10 px-3 text-sm border border-slate-200 rounded-lg focus:border-cyan-700 focus:outline-none"
                 />
               </label>
 
@@ -347,7 +348,7 @@ export const CustomerDrawer: React.FC<CustomerDrawerProps> = ({
                   value={form.city}
                   onChange={(e) => setForm({ ...form, city: e.target.value })}
                   placeholder="Petaling Jaya"
-                  className="mt-1 w-full h-10 px-3 text-sm border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                  className="mt-1 w-full h-11 sm:h-10 px-3 text-sm border border-slate-200 rounded-lg focus:border-cyan-700 focus:outline-none"
                 />
               </label>
 
@@ -361,7 +362,7 @@ export const CustomerDrawer: React.FC<CustomerDrawerProps> = ({
                     onChange={(e) =>
                       setForm({ ...form, lat: parseFloat(e.target.value) || 0 })
                     }
-                    className="mt-1 w-full h-10 px-2.5 text-xs font-mono tabular-nums border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                    className="mt-1 w-full h-11 sm:h-10 px-2.5 text-xs font-mono tabular-nums border border-slate-200 rounded-lg focus:border-cyan-700 focus:outline-none"
                   />
                 </label>
 
@@ -374,7 +375,7 @@ export const CustomerDrawer: React.FC<CustomerDrawerProps> = ({
                     onChange={(e) =>
                       setForm({ ...form, lng: parseFloat(e.target.value) || 0 })
                     }
-                    className="mt-1 w-full h-10 px-2.5 text-xs font-mono tabular-nums border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                    className="mt-1 w-full h-11 sm:h-10 px-2.5 text-xs font-mono tabular-nums border border-slate-200 rounded-lg focus:border-cyan-700 focus:outline-none"
                   />
                 </label>
               </div>
@@ -387,28 +388,28 @@ export const CustomerDrawer: React.FC<CustomerDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(true)}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-red-700 hover:text-red-800 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-700 hover:text-rose-800 cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  <span>Padam rekod pelanggan ini</span>
+                  <span>Padam rekod ahli ini</span>
                 </button>
               ) : (
-                <div className="flex items-center justify-between gap-3 p-3 rounded-lg bg-red-50 border border-red-200">
-                  <span className="text-xs font-medium text-red-900">
+                <div className="flex items-center justify-between gap-3 p-3 rounded-lg bg-rose-50 border border-rose-200">
+                  <span className="text-xs font-medium text-rose-900">
                     Pasti mahu memadam rekod ini?
                   </span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setConfirmDelete(false)}
-                      className="px-2.5 py-1 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded cursor-pointer"
+                      className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded cursor-pointer"
                     >
                       Batal
                     </button>
                     <button
                       type="button"
                       onClick={() => onDelete(customer.id)}
-                      className="px-2.5 py-1 text-xs font-medium text-white bg-red-700 hover:bg-red-800 rounded cursor-pointer"
+                      className="px-2.5 py-1.5 text-xs font-medium text-white bg-rose-700 hover:bg-rose-800 rounded cursor-pointer"
                     >
                       Ya, Padam
                     </button>
@@ -419,20 +420,20 @@ export const CustomerDrawer: React.FC<CustomerDrawerProps> = ({
           )}
 
           {/* Submit footer */}
-          <div className="pt-4 flex items-center justify-end gap-2.5 border-t border-slate-200">
+          <div className="pt-4 pb-safe flex items-center justify-end gap-2.5 border-t border-slate-200">
             <button
               type="button"
               onClick={onClose}
-              className="h-10 px-4 rounded-lg text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 cursor-pointer"
+              className="h-11 sm:h-10 px-4 rounded-lg text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 cursor-pointer"
             >
               Batal
             </button>
             <button
               type="submit"
-              className="h-10 inline-flex items-center gap-1.5 px-5 rounded-lg text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 transition-colors cursor-pointer"
+              className="h-11 sm:h-10 inline-flex items-center gap-1.5 px-5 rounded-lg text-sm font-medium text-white bg-cyan-700 hover:bg-cyan-800 transition-colors cursor-pointer"
             >
               <CheckCircle2 className="h-4 w-4" />
-              <span>{customer ? 'Simpan Perubahan' : 'Simpan Pelanggan'}</span>
+              <span>{customer ? 'Simpan Perubahan' : 'Simpan Ahli'}</span>
             </button>
           </div>
         </form>

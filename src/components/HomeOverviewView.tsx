@@ -46,8 +46,8 @@ interface HomeOverviewViewProps {
 const HERO_IMAGE_PATH = '/src/assets/images/autopro_hero_workshop_1797689887874.jpg';
 
 const CATEGORY_TEXT_COLORS: Record<PostCategory, string> = {
-  bantuan: 'text-amber-700',
-  info: 'text-blue-700',
+  bantuan: 'text-rose-700',
+  info: 'text-cyan-700',
   bekalan: 'text-emerald-700',
 };
 
@@ -143,16 +143,20 @@ export const HomeOverviewView: React.FC<HomeOverviewViewProps> = ({
     <div className="space-y-6">
       {/* Editorial Hero Split */}
       <section className="relative bg-slate-900 text-white rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-        <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6 relative z-10">
-          <div className="space-y-4 max-w-xl">
-            <div className="inline-flex items-center bg-white rounded-xl px-4 py-2 shadow-sm">
+        <div
+          aria-hidden="true"
+          className="absolute top-0 left-0 right-0 h-[3px] z-20 autopro-accent-rule"
+        />
+        <div className="lg:col-span-7 p-5 sm:p-8 lg:p-10 flex flex-col justify-between gap-6 relative z-10">
+          <div className="space-y-3.5 max-w-xl">
+            <div className="inline-flex items-center bg-white rounded-xl px-3.5 py-2 shadow-sm">
               <img
                 src="/assets/aistudio/image_4a46e1ae.png"
                 alt="AUTOPRO — Persatuan Usahawan Automotif Prosper Malaysia"
-                className="h-11 sm:h-12 w-auto object-contain"
+                className="h-10 sm:h-12 w-auto object-contain"
               />
             </div>
-            <p className="text-xs font-medium text-blue-300 tracking-wide">
+            <p className="text-xs font-medium text-cyan-300 tracking-wide">
               Persatuan Usahawan Automotif Prosper Malaysia
             </p>
             <h2
@@ -166,11 +170,11 @@ export const HomeOverviewView: React.FC<HomeOverviewViewProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={() => onNavigate('map')}
-              className="h-10 inline-flex items-center gap-2 px-5 rounded-lg text-sm font-medium bg-blue-600 hover:bg-blue-500 text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="h-11 sm:h-10 inline-flex items-center gap-2 px-5 rounded-lg text-sm font-medium bg-cyan-600 hover:bg-cyan-500 text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <MapPin className="h-4 w-4" />
               <span>Buka Peta Lokasi</span>
@@ -179,7 +183,7 @@ export const HomeOverviewView: React.FC<HomeOverviewViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('customers')}
-              className="h-10 inline-flex items-center gap-2 px-4 rounded-lg text-sm font-medium bg-white/10 hover:bg-white/15 text-white border border-white/15 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="h-11 sm:h-10 inline-flex items-center gap-2 px-4 rounded-lg text-sm font-medium bg-white/10 hover:bg-white/15 text-white border border-white/15 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>Direktori Ahli</span>
               <ArrowRight className="h-4 w-4" />
@@ -188,7 +192,7 @@ export const HomeOverviewView: React.FC<HomeOverviewViewProps> = ({
             <button
               type="button"
               onClick={onOpenAddMember}
-              className="h-10 inline-flex items-center gap-1.5 px-3 text-sm font-medium text-slate-300 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="h-11 sm:h-10 inline-flex items-center gap-1.5 px-3 text-sm font-medium text-slate-300 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               <span>Tambah Ahli</span>
@@ -219,7 +223,7 @@ export const HomeOverviewView: React.FC<HomeOverviewViewProps> = ({
           ) : (
             <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-slate-800 to-slate-900 text-slate-400">
               <div className="text-center space-y-2">
-                <Wrench className="h-10 w-10 mx-auto text-blue-400" />
+                <Wrench className="h-10 w-10 mx-auto text-cyan-400" />
                 <p className="text-xs font-medium text-slate-300">Rangkaian Bengkel Autopro</p>
               </div>
             </div>
@@ -232,27 +236,27 @@ export const HomeOverviewView: React.FC<HomeOverviewViewProps> = ({
         aria-label="Ringkasan rangkaian Autopro"
         className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-slate-200 overflow-hidden"
       >
-        <div className="px-5 py-4">
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4">
           <p className="text-xs font-medium text-slate-500">Ahli Berdaftar</p>
-          <p className="mt-1.5 font-display text-2xl font-bold text-slate-900 tabular-nums">
+          <p className="mt-1 font-display text-2xl font-bold text-slate-900 tabular-nums">
             {metrics.totalMembers}
           </p>
         </div>
-        <div className="px-5 py-4 border-l border-slate-200 lg:border-l-0">
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-l border-slate-200 lg:border-l-0">
           <p className="text-xs font-medium text-slate-500">Negeri Liputan</p>
-          <p className="mt-1.5 font-display text-2xl font-bold text-slate-900 tabular-nums">
+          <p className="mt-1 font-display text-2xl font-bold text-cyan-800 tabular-nums">
             {metrics.statesCovered}
           </p>
         </div>
-        <div className="px-5 py-4">
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4">
           <p className="text-xs font-medium text-slate-500">Ahli Aktif</p>
-          <p className="mt-1.5 font-display text-2xl font-bold text-emerald-700 tabular-nums">
+          <p className="mt-1 font-display text-2xl font-bold text-emerald-700 tabular-nums">
             {metrics.activeMembers}
           </p>
         </div>
-        <div className="px-5 py-4 border-l border-slate-200 lg:border-l-0">
-          <p className="text-xs font-medium text-slate-500">Permintaan Bantuan Aktif</p>
-          <p className="mt-1.5 font-display text-2xl font-bold text-amber-700 tabular-nums">
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-l border-slate-200 lg:border-l-0">
+          <p className="text-xs font-medium text-slate-500">Bantuan Aktif</p>
+          <p className="mt-1 font-display text-2xl font-bold text-rose-700 tabular-nums">
             {metrics.openHelpRequests}
           </p>
         </div>
@@ -294,7 +298,7 @@ export const HomeOverviewView: React.FC<HomeOverviewViewProps> = ({
                   <select
                     value={postCategory}
                     onChange={(e) => setPostCategory(e.target.value as PostCategory)}
-                    className="mt-1 w-full h-9 px-3 text-xs bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                    className="mt-1 w-full h-10 px-3 text-xs bg-white border border-slate-200 rounded-lg focus:border-cyan-700 focus:outline-none"
                   >
                     <option value="bantuan">Bantuan Kenderaan Rosak</option>
                     <option value="info">Perkongsian Info &amp; Tips</option>
@@ -307,7 +311,7 @@ export const HomeOverviewView: React.FC<HomeOverviewViewProps> = ({
                   <select
                     value={postState}
                     onChange={(e) => setPostState(e.target.value)}
-                    className="mt-1 w-full h-9 px-3 text-xs bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                    className="mt-1 w-full h-10 px-3 text-xs bg-white border border-slate-200 rounded-lg focus:border-cyan-700 focus:outline-none"
                   >
                     {MALAYSIA_STATES.map((st) => (
                       <option key={st} value={st}>
@@ -326,7 +330,7 @@ export const HomeOverviewView: React.FC<HomeOverviewViewProps> = ({
                   value={postTitle}
                   onChange={(e) => setPostTitle(e.target.value)}
                   placeholder="Contoh: Kenderaan pelanggan rosak berhampiran R&R Seremban"
-                  className="mt-1 w-full h-9 px-3 text-sm bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                  className="mt-1 w-full h-10 px-3 text-sm bg-white border border-slate-200 rounded-lg focus:border-cyan-700 focus:outline-none"
                 />
               </label>
 
@@ -338,7 +342,7 @@ export const HomeOverviewView: React.FC<HomeOverviewViewProps> = ({
                   value={postDetails}
                   onChange={(e) => setPostDetails(e.target.value)}
                   placeholder="Terangkan jenis kenderaan, lokasi tepat atau bantuan yang diperlukan..."
-                  className="mt-1 w-full p-3 text-sm bg-white border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                  className="mt-1 w-full p-3 text-sm bg-white border border-slate-200 rounded-lg focus:border-cyan-700 focus:outline-none"
                 />
               </label>
 
@@ -346,13 +350,13 @@ export const HomeOverviewView: React.FC<HomeOverviewViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setComposerOpen(false)}
-                  className="h-9 px-3 rounded-lg text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 cursor-pointer"
+                  className="h-10 sm:h-9 px-3.5 rounded-lg text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="h-9 px-4 rounded-lg text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 cursor-pointer"
+                  className="h-10 sm:h-9 px-4 rounded-lg text-xs font-medium text-white bg-cyan-700 hover:bg-cyan-800 cursor-pointer"
                 >
                   Siarkan Hebahan
                 </button>
@@ -361,8 +365,8 @@ export const HomeOverviewView: React.FC<HomeOverviewViewProps> = ({
           )}
 
           {/* Filter tabs */}
-          <div className="px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-2 overflow-x-auto">
-            <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+          <div className="px-4 sm:px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+            <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg shrink-0">
               {(
                 [
                   { value: 'all', label: 'Semua' },
@@ -375,9 +379,9 @@ export const HomeOverviewView: React.FC<HomeOverviewViewProps> = ({
                   key={tab.value}
                   type="button"
                   onClick={() => setFeedFilter(tab.value)}
-                  className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     feedFilter === tab.value
-                      ? 'bg-white text-slate-900 shadow-xs'
+                      ? 'bg-white text-cyan-900 shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -459,7 +463,7 @@ export const HomeOverviewView: React.FC<HomeOverviewViewProps> = ({
                           <button
                             type="button"
                             onClick={() => onViewCustomerOnMap(helper)}
-                            className="inline-flex items-center gap-1 font-medium text-blue-700 hover:text-blue-800 whitespace-nowrap cursor-pointer"
+                            className="inline-flex items-center gap-1 font-medium text-cyan-700 hover:text-cyan-800 whitespace-nowrap cursor-pointer"
                           >
                             <MapPin className="h-3.5 w-3.5" />
                             <span>Lihat Kawasan</span>
@@ -498,7 +502,7 @@ export const HomeOverviewView: React.FC<HomeOverviewViewProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenRegionMap('all')}
-                className="text-xs font-medium text-blue-700 hover:text-blue-800 whitespace-nowrap cursor-pointer"
+                className="text-xs font-medium text-cyan-700 hover:text-cyan-800 whitespace-nowrap cursor-pointer"
               >
                 Semua Pin
               </button>
@@ -510,7 +514,7 @@ export const HomeOverviewView: React.FC<HomeOverviewViewProps> = ({
                   key={region.id}
                   type="button"
                   onClick={() => onOpenRegionMap(region.id)}
-                  className="w-full px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors text-left cursor-pointer"
+                  className="w-full px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-cyan-50/40 transition-colors text-left cursor-pointer"
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-slate-900">{region.label}</p>
@@ -519,7 +523,7 @@ export const HomeOverviewView: React.FC<HomeOverviewViewProps> = ({
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-mono text-xs font-semibold text-slate-700 tabular-nums">
+                    <span className="font-mono text-xs font-semibold text-cyan-800 tabular-nums">
                       {region.count} ahli
                     </span>
                     <ChevronRight className="h-4 w-4 text-slate-400" />
@@ -538,7 +542,7 @@ export const HomeOverviewView: React.FC<HomeOverviewViewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('customers')}
-                className="text-xs font-medium text-blue-700 hover:text-blue-800 whitespace-nowrap cursor-pointer"
+                className="text-xs font-medium text-cyan-700 hover:text-cyan-800 whitespace-nowrap cursor-pointer"
               >
                 Lihat Semua
               </button>
@@ -566,7 +570,7 @@ export const HomeOverviewView: React.FC<HomeOverviewViewProps> = ({
                       onClick={() => onLogContact(member.id, 'WhatsApp')}
                       title={`WhatsApp ${member.name}`}
                       aria-label={`WhatsApp ${member.name}`}
-                      className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition-colors"
+                      className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition-colors"
                     >
                       <MessageCircle className="h-4 w-4" />
                     </a>
@@ -575,7 +579,7 @@ export const HomeOverviewView: React.FC<HomeOverviewViewProps> = ({
                       onClick={() => onOpenEmail(member)}
                       title={`Emel ${member.name}`}
                       aria-label={`Emel ${member.name}`}
-                      className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                      className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
                     >
                       <Mail className="h-4 w-4" />
                     </button>
@@ -584,7 +588,7 @@ export const HomeOverviewView: React.FC<HomeOverviewViewProps> = ({
                       onClick={() => onViewCustomerOnMap(member)}
                       title={`Lihat lokasi ${member.name} di peta`}
                       aria-label={`Lihat lokasi ${member.name} di peta`}
-                      className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-blue-700 hover:bg-blue-50 transition-colors cursor-pointer"
+                      className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-cyan-700 hover:bg-cyan-50 transition-colors cursor-pointer"
                     >
                       <MapPin className="h-4 w-4" />
                     </button>

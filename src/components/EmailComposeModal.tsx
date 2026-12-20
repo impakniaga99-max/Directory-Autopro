@@ -100,9 +100,10 @@ export const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Hantar Emel kepada Pelanggan"
-        className="relative z-10 w-full max-w-lg bg-white rounded-xl border border-slate-200 shadow-2xl overflow-hidden"
+        aria-label="Hantar Emel kepada Ahli"
+        className="relative z-10 w-full max-w-lg bg-white rounded-xl border border-slate-200 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col"
       >
+        <div className="h-[3px] w-full shrink-0 autopro-accent-rule" aria-hidden="true" />
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
           <div className="min-w-0">
@@ -126,7 +127,7 @@ export const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
         </div>
 
         {/* Compose fields */}
-        <div className="px-5 py-4 space-y-3.5">
+        <div className="px-5 py-4 space-y-3.5 overflow-y-auto">
           <div>
             <div className="flex items-center justify-between mb-1">
               <label htmlFor="email-to" className="text-xs font-medium text-slate-700">
@@ -136,7 +137,7 @@ export const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
                 <button
                   type="button"
                   onClick={() => handleCopy('email')}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-cyan-700 hover:text-cyan-800 cursor-pointer"
                 >
                   {copiedField === 'email' ? (
                     <>
@@ -158,7 +159,7 @@ export const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
               value={to}
               onChange={(e) => setTo(e.target.value)}
               placeholder="nama@syarikat.my"
-              className="w-full h-10 px-3 text-sm border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+              className="w-full h-11 sm:h-10 px-3 text-sm border border-slate-200 rounded-lg focus:border-cyan-700 focus:outline-none"
             />
           </div>
 
@@ -168,17 +169,17 @@ export const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
               type="text"
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              className="mt-1 w-full h-10 px-3 text-sm border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+              className="mt-1 w-full h-11 sm:h-10 px-3 text-sm border border-slate-200 rounded-lg focus:border-cyan-700 focus:outline-none"
             />
           </label>
 
           <label className="block">
             <span className="text-xs font-medium text-slate-700">Isi Emel</span>
             <textarea
-              rows={6}
+              rows={5}
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              className="mt-1 w-full p-3 text-sm leading-relaxed border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+              className="mt-1 w-full p-3 text-sm leading-relaxed border border-slate-200 rounded-lg focus:border-cyan-700 focus:outline-none"
             />
           </label>
         </div>
@@ -204,9 +205,9 @@ export const EmailComposeModal: React.FC<EmailComposeModalProps> = ({
                 }
                 onSent(customer.id);
               }}
-              className={`h-10 inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+              className={`h-11 sm:h-10 inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
                 hasRecipient
-                  ? 'bg-blue-700 hover:bg-blue-800 text-white'
+                  ? 'bg-cyan-700 hover:bg-cyan-800 text-white'
                   : 'bg-slate-200 text-slate-400 pointer-events-none'
               }`}
             >

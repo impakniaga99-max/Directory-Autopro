@@ -19,12 +19,13 @@ interface SidebarProps {
 const NAV_ITEMS: Array<{
   id: NavPage;
   label: string;
+  shortLabel: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: 'home', label: 'Halaman Utama', icon: Home },
-  { id: 'customers', label: 'Direktori Ahli', icon: Database },
-  { id: 'map', label: 'Peta Lokasi', icon: MapPin },
-  { id: 'templates', label: 'Templat Mesej', icon: MessageSquareText },
+  { id: 'home', label: 'Halaman Utama', shortLabel: 'Utama', icon: Home },
+  { id: 'customers', label: 'Direktori Ahli', shortLabel: 'Ahli', icon: Database },
+  { id: 'map', label: 'Peta Lokasi', shortLabel: 'Peta', icon: MapPin },
+  { id: 'templates', label: 'Templat Mesej', shortLabel: 'Templat', icon: MessageSquareText },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -47,6 +48,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const navContent = (
     <div className="flex h-full flex-col bg-white border-r border-slate-200">
+      {/* Subtle brand swoosh hairline */}
+      <div className="h-[3px] w-full shrink-0 autopro-accent-rule" aria-hidden="true" />
+
       {/* Brand mark */}
       <div className="flex h-16 items-center justify-between px-4 border-b border-slate-200">
         <button
@@ -66,14 +70,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           type="button"
           onClick={onCloseMobile}
           aria-label="Tutup navigasi"
-          className="lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+          className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
         >
           <X className="h-5 w-5" />
         </button>
       </div>
 
       {/* Primary navigation */}
-      <nav aria-label="Menu utama" className="flex-1 px-3 py-5 space-y-1">
+      <nav aria-label="Menu utama" className="flex-1 px-3 py-5 space-y-1 overflow-y-auto">
         {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
           const isActive = activePage === id;
           return (
@@ -82,16 +86,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="button"
               onClick={() => handleSelect(id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 isActive
                   ? 'bg-slate-900 text-white'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  : 'text-slate-600 hover:bg-cyan-50/70 hover:text-slate-900'
               }`}
             >
               <span className="flex items-center gap-2.5">
                 <Icon
                   className={`h-4 w-4 shrink-0 ${
-                    isActive ? 'text-blue-300' : 'text-slate-500'
+                    isActive ? 'text-cyan-300' : 'text-slate-500'
                   }`}
                 />
                 <span>{label}</span>
@@ -108,7 +112,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               {id === 'map' && followUpCount > 0 && (
                 <span
                   className={`font-mono text-xs tabular-nums ${
-                    isActive ? 'text-amber-300' : 'text-amber-700'
+                    isActive ? 'text-rose-300' : 'text-rose-700'
                   }`}
                 >
                   {followUpCount}
@@ -120,7 +124,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
       {/* Admin access footer */}
-      <div className="px-4 py-4 border-t border-slate-200">
+      <div className="px-4 py-4 border-t border-slate-200 pb-safe">
         {userEmail ? (
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
@@ -134,7 +138,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={onLogout}
               title="Log keluar"
               aria-label="Log keluar"
-              className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-red-700 hover:bg-red-50 transition-colors shrink-0 cursor-pointer"
+              className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-rose-700 hover:bg-rose-50 transition-colors shrink-0 cursor-pointer"
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -146,9 +150,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onCloseMobile();
               onRequestLogin();
             }}
-            className="w-full h-9 inline-flex items-center justify-center gap-2 rounded-lg text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+            className="w-full h-10 inline-flex items-center justify-center gap-2 rounded-lg text-xs font-medium text-slate-800 bg-slate-100 hover:bg-cyan-50 hover:text-cyan-900 transition-colors cursor-pointer"
           >
-            <Lock className="h-3.5 w-3.5 text-slate-500" />
+            <Lock className="h-3.5 w-3.5 text-cyan-700" />
             <span>Log Masuk Admin</span>
           </button>
         )}
@@ -169,12 +173,44 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             aria-label="Tutup latar menu"
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px]"
             onClick={onCloseMobile}
           />
           <div className="relative z-10 w-64 max-w-[82vw] h-full shadow-xl">{navContent}</div>
         </div>
       )}
+
+      {/* Mobile thumb-zone bottom navigation bar */}
+      <nav
+        aria-label="Navigasi pantas mudah alih"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-safe"
+      >
+        <div className="grid grid-cols-4 h-16">
+          {NAV_ITEMS.map(({ id, shortLabel, icon: Icon }) => {
+            const isActive = activePage === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => handleSelect(id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`relative flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors cursor-pointer min-h-[44px] ${
+                  isActive ? 'text-cyan-800' : 'text-slate-500 active:text-slate-900'
+                }`}
+              >
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0 left-4 right-4 h-[2px] autopro-accent-rule rounded-b"
+                  />
+                )}
+                <Icon className={`h-5 w-5 ${isActive ? 'text-cyan-700' : 'text-slate-400'}`} />
+                <span className="whitespace-nowrap">{shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </>
   );
 };

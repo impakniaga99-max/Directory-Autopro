@@ -4,6 +4,13 @@
   --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
   --font-sans: "DM Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Autopro Brand Palette (derived from official logo) */
+  --color-autopro-teal: #0e7490;
+  --color-autopro-teal-dark: #155e75;
+  --color-autopro-teal-light: #06b6d4;
+  --color-autopro-crimson: #e11d48;
+  --color-autopro-crimson-dark: #be123c;
 }
 
 @layer base {
@@ -14,6 +21,7 @@
     font-family: var(--font-sans);
     background-color: #f8fafc;
     color: #0f172a;
+    -webkit-tap-highlight-color: transparent;
   }
 
   h1,
@@ -28,15 +36,33 @@
   }
 }
 
-/* Smooth focus visibility for accessibility */
+/* Smooth focus visibility aligned with Autopro teal */
 :focus-visible {
-  outline: 2px solid #1d4ed8;
+  outline: 2px solid #0e7490;
   outline-offset: 2px;
 }
 
 .autopro-map-pin {
   background: transparent;
   border: none;
+}
+
+/* Utility for clean horizontal scrolling on mobile filter strips */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Subtle top accent echo of the logo's teal + crimson swooshes */
+.autopro-accent-rule {
+  background: linear-gradient(90deg, #0e7490 0%, #06b6d4 58%, #e11d48 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {

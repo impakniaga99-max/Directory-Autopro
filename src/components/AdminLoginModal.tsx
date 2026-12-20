@@ -125,7 +125,8 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
         aria-label="Log Masuk Admin Firebase"
         className="relative z-10 w-full max-w-sm bg-white rounded-xl border border-slate-200 shadow-2xl overflow-hidden"
       >
-        <div className="px-5 pt-5 pb-3.5 border-b border-slate-200 space-y-3">
+        <div className="h-[3px] w-full autopro-accent-rule" aria-hidden="true" />
+        <div className="px-5 pt-4 pb-3.5 border-b border-slate-200 space-y-3">
           <div className="flex items-start justify-between gap-3">
             <img
               src="/assets/aistudio/image_4a46e1ae.png"
@@ -164,7 +165,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
                 <button
                   type="button"
                   onClick={handleCopyUid}
-                  className="inline-flex items-center gap-1 text-blue-700 hover:text-blue-800 shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-cyan-700 hover:text-cyan-800 shrink-0 cursor-pointer"
                 >
                   {copiedUid ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                   <span>{copiedUid ? 'Disalin' : 'Salin'}</span>
@@ -213,7 +214,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
                   if (error) setError(null);
                 }}
                 placeholder="admin@autopro.my"
-                className="mt-1 w-full h-10 px-3 text-sm border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                className="mt-1 w-full h-11 sm:h-10 px-3 text-sm border border-slate-200 rounded-lg focus:border-cyan-700 focus:outline-none"
               />
             </label>
 
@@ -230,13 +231,13 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
                     if (error) setError(null);
                   }}
                   placeholder="Masukkan kata laluan"
-                  className="w-full h-10 pl-3 pr-10 text-sm border border-slate-200 rounded-lg focus:border-blue-600 focus:outline-none"
+                  className="w-full h-11 sm:h-10 pl-3 pr-10 text-sm border border-slate-200 rounded-lg focus:border-cyan-700 focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Sembunyikan kata laluan' : 'Tunjukkan kata laluan'}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 h-9 w-9 inline-flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -247,14 +248,14 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="h-10 px-4 rounded-lg text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 cursor-pointer"
+                className="h-11 sm:h-10 px-4 rounded-lg text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 cursor-pointer"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="h-10 inline-flex items-center gap-2 px-5 rounded-lg text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-60 transition-colors cursor-pointer"
+                className="h-11 sm:h-10 inline-flex items-center gap-2 px-5 rounded-lg text-sm font-medium text-white bg-cyan-700 hover:bg-cyan-800 disabled:opacity-60 transition-colors cursor-pointer"
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                 <span>Log Masuk</span>
