@@ -144,9 +144,16 @@ export const HomeOverviewView: React.FC<HomeOverviewViewProps> = ({
       {/* Editorial Hero Split */}
       <section className="relative bg-slate-900 text-white rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
         <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6 relative z-10">
-          <div className="space-y-3.5 max-w-xl">
+          <div className="space-y-4 max-w-xl">
+            <div className="inline-flex items-center bg-white rounded-xl px-4 py-2 shadow-sm">
+              <img
+                src="/assets/aistudio/image_4a46e1ae.png"
+                alt="AUTOPRO — Persatuan Usahawan Automotif Prosper Malaysia"
+                className="h-11 sm:h-12 w-auto object-contain"
+              />
+            </div>
             <p className="text-xs font-medium text-blue-300 tracking-wide">
-              Persatuan Usahawan Automotif Malaysia
+              Persatuan Usahawan Automotif Prosper Malaysia
             </p>
             <h2
               className="font-display text-2xl sm:text-3xl lg:text-[34px] font-bold leading-tight tracking-tight text-white"

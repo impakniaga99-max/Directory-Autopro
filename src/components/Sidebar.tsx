@@ -48,32 +48,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const navContent = (
     <div className="flex h-full flex-col bg-white border-r border-slate-200">
       {/* Brand mark */}
-      <div className="flex h-16 items-center justify-between px-5 border-b border-slate-200">
+      <div className="flex h-16 items-center justify-between px-4 border-b border-slate-200">
         <button
           type="button"
-          onClick={() => handleSelect('customers')}
-          className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 cursor-pointer"
+          onClick={() => handleSelect('home')}
+          aria-label="Autopro — Halaman Utama"
+          className="flex items-center text-left min-w-0 cursor-pointer"
         >
-          <svg
-            width="28"
-            height="28"
-            viewBox="0 0 28 28"
-            fill="none"
-            aria-hidden="true"
-            className="shrink-0"
-          >
-            <rect width="28" height="28" rx="7" fill="#0F172A" />
-            <path
-              d="M14 6.5C10.96 6.5 8.5 8.96 8.5 12C8.5 16.12 14 21.5 14 21.5C14 21.5 19.5 16.12 19.5 12C19.5 8.96 17.04 6.5 14 6.5Z"
-              stroke="#60A5FA"
-              strokeWidth="1.8"
-              strokeLinejoin="round"
-            />
-            <circle cx="14" cy="12" r="2.2" fill="#FFFFFF" />
-          </svg>
-          <span className="font-display text-[17px] font-bold tracking-tight text-slate-900">
-            Jejak Autopro
-          </span>
+          <img
+            src="/assets/aistudio/image_4a46e1ae.png"
+            alt="AUTOPRO — Persatuan Usahawan Automotif Prosper Malaysia"
+            className="h-11 w-auto max-w-[196px] object-contain"
+          />
         </button>
 
         <button

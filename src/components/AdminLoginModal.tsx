@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { Check, Copy, Eye, EyeOff, Loader2, Lock, X } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, Loader2, X } from 'lucide-react';
 import { auth, checkIsAdmin } from '../lib/firebase';
 
 interface AdminLoginModalProps {
@@ -125,29 +125,30 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
         aria-label="Log Masuk Admin Firebase"
         className="relative z-10 w-full max-w-sm bg-white rounded-xl border border-slate-200 shadow-2xl overflow-hidden"
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
-          <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-lg bg-slate-900 text-white inline-flex items-center justify-center shrink-0">
-              <Lock className="h-4 w-4" />
-            </div>
-            <div>
-              <h2 className="font-display text-sm font-bold text-slate-900">
-                Log Masuk Admin
-              </h2>
-              <p className="text-xs text-slate-500">
-                Gunakan akaun Firebase Authentication anda.
-              </p>
-            </div>
+        <div className="px-5 pt-5 pb-3.5 border-b border-slate-200 space-y-3">
+          <div className="flex items-start justify-between gap-3">
+            <img
+              src="/assets/aistudio/image_4a46e1ae.png"
+              alt="AUTOPRO — Persatuan Usahawan Automotif Prosper Malaysia"
+              className="h-10 w-auto object-contain"
+            />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup"
+              className="h-8 w-8 -mr-1 -mt-1 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 shrink-0 cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup"
-            className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div>
+            <h2 className="font-display text-sm font-bold text-slate-900">
+              Log Masuk Admin
+            </h2>
+            <p className="text-xs text-slate-500">
+              Gunakan akaun Firebase Authentication anda.
+            </p>
+          </div>
         </div>
 
         {nonAdminUid ? (

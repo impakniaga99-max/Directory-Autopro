@@ -609,11 +609,27 @@ export default function App() {
                   )}
                 </button>
 
-                <div className="flex items-center gap-2 text-sm min-w-0">
-                  <span className="hidden sm:inline text-slate-500 whitespace-nowrap shrink-0">
-                    Jejak Autopro
-                  </span>
-                  <span className="hidden sm:inline text-slate-300" aria-hidden="true">
+                <div className="flex items-center gap-2.5 text-sm min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setActivePage('home')}
+                    aria-label="Autopro — Halaman Utama"
+                    className={`items-center shrink-0 cursor-pointer ${
+                      sidebarOpen ? 'inline-flex lg:hidden' : 'inline-flex'
+                    }`}
+                  >
+                    <img
+                      src="/assets/aistudio/image_4a46e1ae.png"
+                      alt="AUTOPRO"
+                      className="h-8 w-auto object-contain"
+                    />
+                  </button>
+                  <span
+                    className={`text-slate-300 ${
+                      sidebarOpen ? 'hidden sm:inline lg:hidden' : 'hidden sm:inline'
+                    }`}
+                    aria-hidden="true"
+                  >
                     /
                   </span>
                   <h1 className="font-display font-semibold text-slate-900 truncate">
