@@ -867,10 +867,9 @@ export const CustomerMapView: React.FC<CustomerMapViewProps> = ({
           }
           src={embedUrl}
           onLoad={() => setIframeLoading(false)}
-          loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"
           allowFullScreen
-          className="w-full h-full border-0"
+          className="absolute inset-0 w-full h-full border-0"
         />
       </div>
     </div>
